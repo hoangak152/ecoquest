@@ -1,0 +1,26 @@
+{% extends "baseheading.html" %}
+{% load static %}
+{% block body_block %}
+<link rel="stylesheet" href="{% static 'local_admin.css' %}">
+<div class="container mt-4">
+    <h2>Thêm rác riêng cho địa phương</h2>
+
+    <div class="alert alert-info">
+        Rác được thêm ở đây sẽ dùng riêng cho địa phương của bạn.
+        Sau khi lưu, rác sẽ xuất hiện trong game theo IP của địa phương.
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+
+        <button type="submit" class="btn btn-warning">
+            Lưu rác
+        </button>
+
+        <a href="{% url 'trash_config:local_dashboard' %}" class="btn btn-secondary">
+            Quay lại
+        </a>
+    </form>
+</div>
+{% endblock %}

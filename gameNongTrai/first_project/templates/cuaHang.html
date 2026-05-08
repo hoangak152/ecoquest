@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'store.css' %}">
+{% endblock %}
+
+{% block body_block %}
+<div class="store-viewport">
+    <div id="storeStage" class="store-stage">
+
+        <div id="anhStore">
+            <img src="{% static 'img/shopimg/cuaHang.png' %}" alt="Cửa hàng">
+        </div>
+
+        <div class="store-top-bar">
+            <div id="coinCounter" class="store-coin">
+                0 💰
+            </div>
+
+            <button id="musicBtn" type="button" class="store-btn">
+                🔊
+            </button>
+
+            <a href="{% url 'game' %}"
+               onclick="sessionStorage.setItem('reloadPage','true')"
+               class="store-btn"
+               title="Quay lại">
+                <i class="bi bi-reply-fill"></i>
+            </a>
+        </div>
+
+        <div id="productSlots"></div>
+        <div id="petSlots"></div>
+        <div id="productInventory"></div>
+        <div id="petInventory"></div>
+        <div id="notify" class="notify"></div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const USER_ID = {{ request.user.id }};
+
+    function resizeStoreStage() {
+        const viewport = document.querySelector('.store-viewport');
+        const stage = document.getElementById('storeStage');
+        if (!viewport || !stage) return;
+
+        const DESIGN_W = 1740;
+        const DESIGN_H = 750;
+
+        const scale = Math.min(
+            viewport.clientWidth / DESIGN_W,
+            viewport.clientHeight / DESIGN_H
+        );
+
+        stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    }
+
+    window.addEventListener('load', resizeStoreStage);
+    window.addEventListener('resize', resizeStoreStage);
+    document.addEventListener('DOMContentLoaded', resizeStoreStage);
+</script>
+
+<script src="{% static 'store.js' %}"></script>
+{% endblock %}

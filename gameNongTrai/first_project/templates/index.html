@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block body_block %}
+
+<link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+<div class="overlay"></div>
+
+<div class="content text-center">
+    <h1 class="mb-4"> Chào mừng đến với Nông Trại Xanh </h1>
+    <a href="{% url 'accounts:login' %}" class="btn btn-farm">Đăng nhập vào game</a>
+     <a href="{% url 'guest' %}" class="btn btn-farm">Đăng nhập tư cách khách</a>
+    <br><br>
+    <a href="javascript:void(0)" onclick="showVideo()" class="btn btn-farm">
+    video giới thiệu
+</a>
+    <div id="videoBox" style="display:none; margin-top:20px;">
+    <video width="560" height="315" controls>
+        <source src="{% static 'img/videogioithieu.mp4' %}" type="video/mp4">
+    </video>
+</div>
+</div>
+</div>
+</div>
+<link rel="stylesheet" href="{% static 'index_css/style.css' %}">
+  <script src="{% static 'main.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+{% endblock %}

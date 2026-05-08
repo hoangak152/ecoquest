@@ -1,0 +1,130 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{% block title %}Phân loại rác{% endblock %}</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+  <!-- CSS riêng của từng trang -->
+  {% block extra_css %}{% endblock %}
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+  <!-- NAVBAR -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm sticky-top main-navbar">
+    <div class="container">
+      <a class="navbar-brand fw-bold text-primary" href="{% url 'index'%}">MyWebsite</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup"
+        aria-controls="navbarNavAltMarkup" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
+        <div class="navbar-nav ms-auto">
+          <a class="nav-link active" aria-current="page" href="{% url 'index' %}">
+            <i class="bi bi-house-door-fill"></i>
+          </a>
+
+          <a class="nav-link" href="{% url 'about' %}">Giới thiệu</a>
+          <a class="nav-link" href="{% url 'duAn' %}">Dự án</a>
+          <a class="nav-link" href="{% url 'contact' %}">Liên hệ</a>
+
+          {% if request.user.is_authenticated %}
+            {% if request.user.userprofile.is_local_admin and request.user.userprofile.admin_approved %}
+              <a class="nav-link text-danger fw-bold" href="{% url 'trash_config:local_dashboard' %}">
+                Trang quản trị
+              </a>
+            {% endif %}
+          {% endif %}
+
+          {% if request.user.is_authenticated and request.user.is_superuser %}
+            <a class="nav-link text-dark fw-bold" href="/admin/">
+              Admin hệ thống
+            </a>
+          {% endif %}
+
+          <!-- NÚT LANGUAGES -->
+          <div class="nav-item dropdown">
+            <button class="nav-link btn btn-link dropdown-toggle" type="button"
+                    id="languageDropdown"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false">
+              Languages
+            </button>
+
+            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="languageDropdown">
+              <li>
+                <button class="dropdown-item app-language-option" type="button" data-lang="vi">
+                  Tiếng Việt
+                </button>
+              </li>
+              <li>
+                <button class="dropdown-item app-language-option" type="button" data-lang="en">
+                  English
+                </button>
+              </li>
+            </ul>
+          </div>
+          <!-- HẾT NÚT LANGUAGES -->
+
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main class="flex-fill position-relative">
+    {% block body_block %}
+    {% endblock %}
+  </main>
+
+  <!-- JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "appLanguage";
+
+      function getLanguage() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved === "en" ? "en" : "vi";
+      }
+
+      function setLanguage(lang) {
+        const selected = lang === "en" ? "en" : "vi";
+
+        localStorage.setItem(STORAGE_KEY, selected);
+        document.documentElement.lang = selected;
+
+        document.querySelectorAll(".app-language-option").forEach(function (btn) {
+          btn.classList.toggle("active", btn.dataset.lang === selected);
+        });
+
+        window.dispatchEvent(new CustomEvent("appLanguageChanged", {
+          detail: { lang: selected }
+        }));
+      }
+
+      window.getAppLanguage = getLanguage;
+      window.setAppLanguage = setLanguage;
+
+      document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll(".app-language-option").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            setLanguage(btn.dataset.lang);
+          });
+        });
+
+        setLanguage(getLanguage());
+      });
+    })();
+  </script>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

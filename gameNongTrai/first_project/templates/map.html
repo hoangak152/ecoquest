@@ -1,0 +1,199 @@
+{% extends 'baseheading.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'style.css' %}">
+{% endblock %}
+
+{% block body_block %}
+<form id="logout-form"
+      method="post"
+      action="{% url 'accounts:logout' %}"
+      onsubmit="clearTrashOnLogout()">
+    {% csrf_token %}
+</form>
+
+<div id="mapScreen">
+    <img id="mapImage" src="{% static 'img/map.png' %}" alt="Map Level">
+
+    <button class="map-level-btn lv1" onclick="startLevelFromMap(0)">
+        Level 1<br><span>Play now</span>
+    </button>
+
+    <button class="map-level-btn lv2" onclick="startLevelFromMap(1)">
+        Level 2<br><span>Play now</span>
+    </button>
+
+    <button class="map-level-btn lv3" onclick="startLevelFromMap(2)">
+        Level 3<br><span>Play now</span>
+    </button>
+
+    <button class="map-level-btn lv4" onclick="startLevelFromMap(3)">
+        Level 4<br><span>Play now</span>
+    </button>
+</div>
+
+<div id="levelIntroScreen" style="display:none;">
+    <img id="levelIntroImage" src="" alt="Giới thiệu level">
+
+    <button id="cleanTrashBtn" onclick="enterSelectedLevel()">
+        Giúp đỡ nào !
+    </button>
+</div>
+
+<script>
+const MAP_IMAGE_VI = "{% static 'img/map.png' %}";
+const MAP_IMAGE_EN = "{% static 'img/mapeng.png' %}";
+
+const LEVEL_INTRO_IMAGES_VI = [
+    "{% static 'img/level_intro/map_lv1.jpg' %}",
+    "{% static 'img/level_intro/map_lv2.jpg' %}",
+    "{% static 'img/level_intro/map_lv3.jpg' %}",
+    "{% static 'img/level_intro/map_lv4.jpg' %}"
+];
+
+const LEVEL_INTRO_IMAGES_EN = [
+    "{% static 'img/level_intro/map_lv1eng.png' %}",
+    "{% static 'img/level_intro/map_lv2eng.png' %}",
+    "{% static 'img/level_intro/map_lv3eng.png' %}",
+    "{% static 'img/level_intro/map_lv4eng.png' %}"
+];
+
+let selectedLevel = 0;
+
+function getCurrentLanguage() {
+    if (window.getAppLanguage) {
+        const lang = window.getAppLanguage();
+
+        if (lang === "en" || lang === "english") {
+            return "en";
+        }
+
+        return "vi";
+    }
+
+    const savedLang =
+        localStorage.getItem("appLanguage") ||
+        localStorage.getItem("language") ||
+        localStorage.getItem("lang") ||
+        localStorage.getItem("selectedLanguage");
+
+    if (savedLang === "en" || savedLang === "english") {
+        return "en";
+    }
+
+    return "vi";
+}
+
+function getLevelIntroImage(level) {
+    const currentLanguage = getCurrentLanguage();
+
+    if (currentLanguage === "en") {
+        return LEVEL_INTRO_IMAGES_EN[level];
+    }
+
+    return LEVEL_INTRO_IMAGES_VI[level];
+}
+
+function updateMapImage() {
+    const mapImage = document.getElementById("mapImage");
+    const currentLanguage = getCurrentLanguage();
+
+    if (!mapImage) return;
+
+    if (currentLanguage === "en") {
+        mapImage.src = MAP_IMAGE_EN;
+    } else {
+        mapImage.src = MAP_IMAGE_VI;
+    }
+}
+
+function updateLevelIntroImage() {
+    const levelIntroImage = document.getElementById("levelIntroImage");
+
+    if (levelIntroImage) {
+        levelIntroImage.src = getLevelIntroImage(selectedLevel);
+    }
+}
+
+function updateMapTexts() {
+    const currentLanguage = getCurrentLanguage();
+    const playTexts = document.querySelectorAll(".map-level-btn span");
+    const cleanTrashBtn = document.getElementById("cleanTrashBtn");
+
+    playTexts.forEach(function (item) {
+        item.textContent = currentLanguage === "en" ? "Play now" : "Chơi ngay";
+    });
+
+    if (cleanTrashBtn) {
+        cleanTrashBtn.textContent = currentLanguage === "en" ? "Let's help!" : "Giúp đỡ nào !";
+    }
+}
+
+function updateMapLanguage() {
+    updateMapImage();
+    updateMapTexts();
+
+    const levelIntroScreen = document.getElementById("levelIntroScreen");
+
+    if (levelIntroScreen && levelIntroScreen.style.display !== "none") {
+        updateLevelIntroImage();
+    }
+}
+
+function startLevelFromMap(lv) {
+    selectedLevel = lv;
+
+    document.getElementById("mapScreen").style.display = "none";
+
+    updateLevelIntroImage();
+    updateMapTexts();
+
+    document.getElementById("levelIntroScreen").style.display = "flex";
+}
+
+window.addEventListener("appLanguageChanged", function () {
+    updateMapLanguage();
+});
+
+window.addEventListener("storage", function () {
+    updateMapLanguage();
+});
+
+document.addEventListener("DOMContentLoaded", function () {
+    updateMapLanguage();
+});
+
+setInterval(function () {
+    updateMapLanguage();
+}, 500);
+
+function enterSelectedLevel() {
+    fetch("/accounts/set-level/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value
+        },
+        body: JSON.stringify({ level: selectedLevel })
+    })
+    .then(() => {
+        window.location.href = "/game/";
+    });
+}
+
+function goLevel(lv) {
+    fetch("/accounts/set-level/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value
+        },
+        body: JSON.stringify({ level: lv })
+    })
+    .then(() => {
+        window.location.href = "/game/";
+    });
+}
+</script>
+{% endblock %}

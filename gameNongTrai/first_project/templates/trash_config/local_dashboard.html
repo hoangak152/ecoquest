@@ -1,0 +1,128 @@
+{% extends "baseheading.html" %}
+{% load static %}
+
+{% block body_block %}
+<link rel="stylesheet" href="{% static 'local_admin.css' %}">
+
+<div class="container mt-4">
+    <h2>Trang quản trị địa phương</h2>
+
+    {% if locality %}
+        <div class="alert alert-info">
+            <strong>Địa phương:</strong> {{ locality.name }} <br>
+            <strong>Trạng thái:</strong> {{ locality.get_approval_status_display }}
+        </div>
+    {% else %}
+        <div class="alert alert-warning">
+            Bạn chưa tạo thông tin địa phương.
+        </div>
+    {% endif %}
+
+    <div class="mb-3">
+        <a href="{% url 'trash_config:locality_form' %}" class="btn btn-primary">
+            Tạo / sửa địa phương
+        </a>
+
+        <a href="{% url 'trash_config:trash_create' %}" class="btn btn-warning">
+            Thêm rác riêng
+        </a>
+        <a href="{% url 'trash_config:bin_template_create' %}" class="btn btn-success">
+            Thêm thùng rác
+        </a>
+        <a href="{% url 'trash_config:local_game_config' %}" class="btn btn-info">
+            Cấu hình thùng và phân loại rác
+        </a>
+    </div>
+
+    <h3>Danh sách thùng rác đã chọn</h3>
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Ảnh</th>
+                <th>Tên thùng</th>
+                <th>Loại rác</th>
+                <th>Lịch xe</th>
+                <th>Trạng thái</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for bin in bins %}
+            <tr>
+                <td>
+                    {% if bin.image %}
+                        <img src="{{ bin.image.url }}" width="80" style="object-fit:contain;">
+                    {% endif %}
+                </td>
+
+                <td>{{ bin.label_vi }}</td>
+                <td>{{ bin.get_trash_type_display }}</td>
+                <td>{{ bin.collection_day_labels|default:"Chưa chọn thứ" }}</td>
+
+                <td>
+                    {% if bin.is_active %}
+                        Đang sử dụng
+                    {% else %}
+                        Đã tắt
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5">Chưa có thùng rác nào được chọn.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h3>Danh sách rác đã phân loại</h3>
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Ảnh</th>
+                <th>Tên rác</th>
+                <th>Loại rác</th>
+                <th>Nguồn</th>
+                <th>Trạng thái</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for trash in trash_assets %}
+            <tr>
+                <td>
+                    {% if trash.image %}
+                        <img src="{{ trash.image.url }}" width="80" style="object-fit:contain;">
+                    {% endif %}
+                </td>
+
+                <td>{{ trash.name_vi }}</td>
+                <td>{{ trash.get_trash_type_display }}</td>
+
+                <td>
+                    {% if trash.template %}
+                        Rác mẫu admin
+                    {% else %}
+                        Rác địa phương thêm
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if trash.is_active %}
+                        Đang sử dụng trong game
+                    {% else %}
+                        Đã tắt
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5">Chưa có rác nào.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

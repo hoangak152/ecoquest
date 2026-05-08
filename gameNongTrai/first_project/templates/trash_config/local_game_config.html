@@ -1,0 +1,725 @@
+{% extends "baseheading.html" %}
+{% load static %}
+
+{% block body_block %}
+<link rel="stylesheet" href="{% static 'local_admin.css' %}">
+
+<style>
+    .game-config-page {
+        max-width: 1500px;
+        background: rgba(255, 255, 255, 0.86);
+        border: 1px solid rgba(121, 196, 128, 0.35);
+        border-radius: 20px;
+        padding: 18px;
+        box-shadow: 0 8px 24px rgba(64, 145, 72, 0.10);
+    }
+
+    .page-title {
+        color: #24783a;
+        font-weight: 800;
+        font-size: 26px;
+        margin-bottom: 12px;
+    }
+
+    .step-box {
+        background: #f0fff2;
+        border: 1px solid #c9efce;
+        color: #2e7541;
+        border-radius: 14px;
+        padding: 12px 16px;
+        margin-bottom: 16px;
+        font-size: 15px;
+    }
+
+    .section-card {
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid #d9efd9;
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 16px;
+    }
+
+    .section-title,
+    .area-title {
+        color: #24783a;
+        font-weight: 800;
+        font-size: 20px;
+        margin-bottom: 12px;
+    }
+
+    .bin-template-list {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .bin-template-card {
+        width: 210px;
+        background: #fff;
+        border: 1px solid #d5ecd8;
+        border-radius: 14px;
+        padding: 8px;
+        text-align: center;
+        cursor: pointer;
+        transition: 0.15s ease;
+    }
+
+    .bin-template-card:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 5px 12px rgba(51, 126, 65, 0.10);
+        border-color: #8ddf9a;
+    }
+
+    .bin-template-main {
+        display: block;
+        cursor: pointer;
+        margin: 0;
+    }
+
+    .bin-template-img {
+        height: 58px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f4fff4;
+        border-radius: 10px;
+        margin-top: 4px;
+    }
+
+    .bin-template-img img {
+        max-width: 52px;
+        max-height: 52px;
+        object-fit: contain;
+    }
+
+    .bin-template-name {
+        display: block;
+        margin-top: 5px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #1f2f23;
+    }
+
+    .collection-day-box {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed #d7ead8;
+        text-align: left;
+    }
+
+    .collection-day-title {
+        display: block;
+        color: #2e7541;
+        font-size: 12px;
+        font-weight: 800;
+        margin-bottom: 5px;
+    }
+
+    .day-chip-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    .day-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: #f2fff3;
+        border: 1px solid #ccebd0;
+        border-radius: 999px;
+        color: #245d35;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 7px;
+        cursor: pointer;
+    }
+
+    .day-chip input {
+        margin: 0;
+    }
+
+    .bin-days {
+        margin-top: 5px;
+        color: #386d47;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .classify-board {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .bin-area,
+    .trash-area {
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid #d6ecd8;
+        border-radius: 18px;
+        padding: 14px;
+        box-shadow: 0 6px 16px rgba(54, 139, 72, 0.08);
+    }
+
+    .bin-grid-horizontal {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 14px;
+    }
+
+    .bin-zone {
+        min-height: 230px;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fff8 100%);
+        border: 2px dashed #a9c9ad;
+        border-radius: 18px;
+        padding: 12px;
+        transition: 0.15s ease;
+    }
+
+    .bin-zone.drag-over {
+        background: #eaffef;
+        border-color: #38a85a;
+        transform: scale(1.01);
+    }
+
+    .bin-content {
+        text-align: center;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #e4f2e4;
+    }
+
+    .bin-img {
+        width: 76px;
+        height: 76px;
+        object-fit: contain;
+    }
+
+    .bin-content h5 {
+        margin-top: 6px;
+        margin-bottom: 0;
+        font-size: 17px;
+        font-weight: 800;
+        color: #245d35;
+    }
+
+    .dropped-list {
+        min-height: 95px;
+        margin-top: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: flex-start;
+    }
+
+    .drop-hint {
+        color: #8ca18f;
+        font-size: 13px;
+        width: 100%;
+        text-align: center;
+        padding-top: 28px;
+    }
+
+    .trash-row {
+        display: flex;
+        flex-direction: row;
+        gap: 12px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 8px 4px 12px;
+        min-height: 130px;
+        scroll-behavior: smooth;
+    }
+
+    .trash-row::-webkit-scrollbar {
+        height: 8px;
+    }
+
+    .trash-row::-webkit-scrollbar-track {
+        background: #eefbee;
+        border-radius: 20px;
+    }
+
+    .trash-row::-webkit-scrollbar-thumb {
+        background: #9bdba4;
+        border-radius: 20px;
+    }
+
+    .trash-card {
+        min-width: 130px;
+        max-width: 130px;
+        height: 110px;
+        background: #ffffff;
+        border: 1px solid #d8ead9;
+        border-radius: 14px;
+        padding: 8px;
+        cursor: grab;
+        user-select: none;
+        transition: 0.15s ease;
+
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-align: center;
+    }
+
+    .trash-card:hover {
+        transform: translateY(-2px);
+        border-color: #91d99b;
+        box-shadow: 0 5px 12px rgba(51, 126, 65, 0.12);
+    }
+
+    .trash-card:active {
+        cursor: grabbing;
+    }
+
+    .trash-img {
+        width: 48px;
+        height: 48px;
+        object-fit: contain;
+    }
+
+    .trash-card strong {
+        font-size: 13px;
+        color: #1f2f23;
+        line-height: 1.2;
+    }
+
+    .trash-card span {
+        font-size: 11px;
+        color: #6d7d70;
+    }
+
+    .dropped-list .trash-card {
+        min-width: 90px;
+        max-width: 90px;
+        height: auto;
+        padding: 6px;
+        cursor: default;
+    }
+
+    .dropped-list .trash-card:hover {
+        transform: none;
+    }
+
+    .dropped-list .trash-img {
+        width: 36px;
+        height: 36px;
+    }
+
+    .dropped-list .trash-card strong {
+        font-size: 11px;
+    }
+
+    .dropped-list .trash-card span {
+        display: none;
+    }
+
+    .dropped-list .btn {
+        font-size: 10px;
+        padding: 2px 7px;
+        margin-top: 4px !important;
+    }
+
+    .empty-text,
+    .empty-bin-message {
+        color: #6d7d70;
+        background: #f7fff7;
+        border: 1px dashed #b9dfbd;
+        border-radius: 12px;
+        padding: 10px;
+        font-size: 13px;
+    }
+
+    .save-bar {
+        position: sticky;
+        bottom: 0;
+        margin-top: 16px;
+        background: rgba(241, 255, 241, 0.94);
+        padding: 10px 0;
+        backdrop-filter: blur(8px);
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+        z-index: 10;
+    }
+
+    .save-bar .btn,
+    .section-card .btn {
+        border-radius: 999px;
+        font-weight: 700;
+        padding: 8px 18px;
+    }
+
+    @media (max-width: 768px) {
+        .bin-grid-horizontal {
+            grid-template-columns: 1fr;
+        }
+
+        .trash-card {
+            min-width: 115px;
+            max-width: 115px;
+        }
+
+        .save-bar {
+            justify-content: flex-start;
+        }
+    }
+</style>
+
+<div class="container-fluid px-4 mt-4 mb-5 game-config-page">
+    <h2 class="page-title">Cấu hình game cho {{ locality.name }}</h2>
+
+    <div class="step-box">
+        <strong>Cách làm:</strong>
+        Tick thùng rác cần dùng → chọn lịch xe theo thứ → bấm <strong>Lưu thùng đã chọn</strong> → kéo rác từ hàng ngang phía dưới vào thùng → bấm <strong>Lưu thông tin</strong>.
+    </div>
+
+    <div class="section-card">
+        <form method="post" class="mb-0">
+            {% csrf_token %}
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <h4 class="section-title mb-0">Chọn thùng rác phân loại</h4>
+                <a href="{% url 'trash_config:bin_template_create' %}" class="btn btn-success btn-sm">
+                         + Tạo thùng rác mới
+                </a>
+            </div>
+
+            <div class="bin-template-list">
+                {% for template in bin_templates %}
+                    <div class="bin-template-card">
+                        <label class="bin-template-main">
+                            <input
+                                type="checkbox"
+                                name="bin_templates"
+                                value="{{ template.id }}"
+                                {% if template.id in selected_template_ids %}checked{% endif %}
+                            >
+
+                            <div class="bin-template-img">
+                                {% if template.image %}
+                                    <img src="{{ template.image.url }}" alt="{{ template.label_vi }}">
+                                {% endif %}
+                            </div>
+
+                            <span class="bin-template-name">{{ template.label_vi }}</span>
+                        </label>
+
+                        <div class="collection-day-box">
+                            <span class="collection-day-title">Lịch xe thu gom</span>
+
+                            <div class="day-chip-list">
+                                {% for day in day_options %}
+                                    <label class="day-chip">
+                                        <input
+                                            type="checkbox"
+                                            name="collection_days_{{ template.id }}"
+                                            value="{{ day.value }}"
+                                            {% if day.value in template.selected_collection_days %}checked{% endif %}
+                                        >
+                                        {{ day.label }}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="empty-text">Chưa có thùng mẫu. Admin cần tạo thùng mẫu trong /admin/.</p>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="btn btn-primary mt-3">
+                Lưu thùng đã chọn
+            </button>
+        </form>
+    </div>
+
+    <form method="post" action="{% url 'trash_config:save_local_game_config' %}" id="saveConfigForm">
+        {% csrf_token %}
+        <input type="hidden" name="assignments" id="assignmentsInput">
+
+        <div class="classify-board">
+            <div class="bin-area">
+                <h4 class="area-title">Thùng rác đã chọn</h4>
+
+                <div class="bin-grid-horizontal">
+                    {% for bin in selected_bins %}
+                        <div
+                            class="bin-zone"
+                            data-bin-id="{{ bin.id }}"
+                        >
+                            <div class="bin-content">
+                                {% if bin.image %}
+                                    <img src="{{ bin.image.url }}" class="bin-img" alt="{{ bin.label_vi }}">
+                                {% endif %}
+
+                                <h5>{{ bin.label_vi }}</h5>
+
+                                <div class="bin-days">
+                                    Lịch xe: {{ bin.collection_day_labels|default:"Chưa chọn thứ" }}
+                                </div>
+                            </div>
+
+                            <div class="dropped-list">
+                                {% for trash in selected_trash_assets %}
+                                    {% if trash.template and trash.trash_type == bin.trash_type %}
+                                        <div
+                                            class="trash-card dropped-card"
+                                            draggable="false"
+                                            data-dropped-trash-id="{{ trash.template.id }}"
+                                            data-bin-id="{{ bin.id }}"
+                                        >
+                                            {% if trash.image %}
+                                                <img src="{{ trash.image.url }}" class="trash-img" alt="{{ trash.name_vi }}">
+                                            {% endif %}
+
+                                            <strong>{{ trash.name_vi }}</strong>
+
+                                            <button type="button" class="btn btn-sm btn-outline-danger js-remove-dropped">
+                                                Bỏ
+                                            </button>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+
+                                <span class="drop-hint">Thả rác vào đây</span>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="empty-bin-message">
+                            Bạn chưa chọn thùng rác nào. Hãy tick thùng ở phía trên rồi bấm lưu.
+                        </p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="trash-area">
+                <h4 class="area-title">Kho rác mẫu do admin tải lên</h4>
+
+                <div id="trashPool" class="trash-row">
+                    {% for trash in trash_templates %}
+                        <div
+                            class="trash-card"
+                            draggable="true"
+                            data-trash-template-id="{{ trash.id }}"
+                        >
+                            {% if trash.image %}
+                                <img src="{{ trash.image.url }}" class="trash-img" alt="{{ trash.name_vi }}">
+                            {% endif %}
+
+                            <strong>{{ trash.name_vi }}</strong>
+
+                            {% if trash.name_en %}
+                                <span>{{ trash.name_en }}</span>
+                            {% endif %}
+                        </div>
+                    {% empty %}
+                        <p class="empty-text">Chưa có rác mẫu. Admin cần upload rác trong /admin/.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="save-bar">
+            <button type="submit" class="btn btn-success">
+                Lưu thông tin
+            </button>
+
+            <a href="{% url 'trash_config:local_dashboard' %}" class="btn btn-secondary">
+                Quay lại
+            </a>
+        </div>
+    </form>
+</div>
+
+<script>
+let draggedElement = null;
+const assignments = {};
+
+function updateDropHint(droppedList) {
+    const hint = droppedList.querySelector(".drop-hint");
+    const trashItems = droppedList.querySelectorAll(".trash-card");
+
+    if (trashItems.length > 0) {
+        if (hint) {
+            hint.style.display = "none";
+        }
+    } else {
+        if (hint) {
+            hint.style.display = "block";
+        }
+    }
+}
+
+function showOriginalTrashCard(trashTemplateId) {
+    const originalCard = document.querySelector(
+        `#trashPool .trash-card[data-trash-template-id="${trashTemplateId}"]`
+    );
+
+    if (originalCard) {
+        originalCard.style.display = "";
+    }
+}
+
+function hideOriginalTrashCard(trashTemplateId) {
+    const originalCard = document.querySelector(
+        `#trashPool .trash-card[data-trash-template-id="${trashTemplateId}"]`
+    );
+
+    if (originalCard) {
+        originalCard.style.display = "none";
+    }
+}
+
+function registerRemoveButton(button) {
+    button.addEventListener("click", function () {
+        const card = this.closest(".trash-card");
+        const droppedList = this.closest(".dropped-list");
+
+        if (!card || !droppedList) {
+            return;
+        }
+
+        const trashTemplateId = card.dataset.droppedTrashId;
+
+        if (trashTemplateId) {
+            delete assignments[trashTemplateId];
+            showOriginalTrashCard(trashTemplateId);
+        }
+
+        card.remove();
+        updateDropHint(droppedList);
+    });
+}
+
+function initializeExistingDroppedCards() {
+    document.querySelectorAll(".dropped-card").forEach(card => {
+        const trashTemplateId = card.dataset.droppedTrashId;
+        const binId = card.dataset.binId;
+
+        if (trashTemplateId && binId) {
+            assignments[trashTemplateId] = {
+                trash_template_id: trashTemplateId,
+                bin_id: binId
+            };
+
+            hideOriginalTrashCard(trashTemplateId);
+        }
+
+        const removeButton = card.querySelector(".js-remove-dropped");
+
+        if (removeButton) {
+            registerRemoveButton(removeButton);
+        }
+    });
+
+    document.querySelectorAll(".dropped-list").forEach(updateDropHint);
+}
+
+function initializeTrashDragging() {
+    document.querySelectorAll("#trashPool .trash-card").forEach(card => {
+        card.addEventListener("dragstart", function () {
+            draggedElement = this;
+        });
+
+        card.addEventListener("dragend", function () {
+            draggedElement = null;
+        });
+    });
+}
+
+function initializeBinDropZones() {
+    document.querySelectorAll(".bin-zone").forEach(zone => {
+        zone.addEventListener("dragover", function (event) {
+            event.preventDefault();
+            this.classList.add("drag-over");
+        });
+
+        zone.addEventListener("dragleave", function () {
+            this.classList.remove("drag-over");
+        });
+
+        zone.addEventListener("drop", function (event) {
+            event.preventDefault();
+            this.classList.remove("drag-over");
+
+            if (!draggedElement) {
+                return;
+            }
+
+            const binId = this.dataset.binId;
+            const trashTemplateId = draggedElement.dataset.trashTemplateId;
+            const droppedList = this.querySelector(".dropped-list");
+
+            if (!binId || !trashTemplateId || !droppedList) {
+                return;
+            }
+
+            document.querySelectorAll(`[data-dropped-trash-id="${trashTemplateId}"]`).forEach(oldItem => {
+                const oldDroppedList = oldItem.closest(".dropped-list");
+                oldItem.remove();
+
+                if (oldDroppedList) {
+                    updateDropHint(oldDroppedList);
+                }
+            });
+
+            const clone = draggedElement.cloneNode(true);
+
+            clone.draggable = false;
+            clone.style.display = "";
+            clone.style.cursor = "default";
+            clone.dataset.droppedTrashId = trashTemplateId;
+            clone.dataset.binId = binId;
+            clone.classList.add("dropped-card");
+
+            const oldButton = clone.querySelector(".js-remove-dropped");
+            if (oldButton) {
+                oldButton.remove();
+            }
+
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.className = "btn btn-sm btn-outline-danger js-remove-dropped";
+            removeButton.textContent = "Bỏ";
+
+            registerRemoveButton(removeButton);
+
+            clone.appendChild(removeButton);
+            droppedList.appendChild(clone);
+
+            hideOriginalTrashCard(trashTemplateId);
+
+            assignments[trashTemplateId] = {
+                trash_template_id: trashTemplateId,
+                bin_id: binId
+            };
+
+            updateDropHint(droppedList);
+        });
+    });
+}
+
+function initializeSaveForm() {
+    const saveForm = document.getElementById("saveConfigForm");
+    const assignmentsInput = document.getElementById("assignmentsInput");
+
+    if (!saveForm || !assignmentsInput) {
+        return;
+    }
+
+    saveForm.addEventListener("submit", function () {
+        const assignmentList = Object.values(assignments);
+        assignmentsInput.value = JSON.stringify(assignmentList);
+    });
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    initializeExistingDroppedCards();
+    initializeTrashDragging();
+    initializeBinDropZones();
+    initializeSaveForm();
+});
+</script>
+{% endblock %}

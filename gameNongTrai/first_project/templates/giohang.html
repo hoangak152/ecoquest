@@ -1,0 +1,139 @@
+{% extends 'baseheading.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'matrix.css' %}">
+{% endblock %}
+
+{% block body_block %}
+
+{{ trash_type_config|json_script:"trash-type-config" }}
+
+<div class="top-game-bar">
+    <div id="coinCounter" class="top-game-item coin-box">
+        0 💰
+    </div>
+
+    <button id="musicBtn" type="button" class="top-game-item music-btn">
+        🔊
+    </button>
+
+    <a href="{% url 'game' %}"
+       onclick="sessionStorage.setItem('reloadPage','true')"
+       class="top-game-item back-btn"
+       title="Quay lại">
+        <i class="bi bi-reply-fill"></i>
+    </a>
+</div>
+
+<button id="collectedTrashBtn">
+    🗑️ <span data-i18n="collected_trash">Rác đã thu thập</span>
+</button>
+
+<div id="truckLayer"></div>
+
+<div class="page-recycle">
+    <div class="wrap">
+        <canvas id="gameCanvas" class="gameCanvas" width="720" height="720"></canvas>
+        <div id="trashLayer" class="trash-layer"></div>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div id="countdownBox">
+    <span data-i18n="truck_coming_after">Xe thu gom rác xuất hiện sau:</span>
+    <span id="countdownNumber">60</span>s
+</div>
+
+<div id="dayModal">
+    <div class="sell-box">
+        <h3 data-i18n="choose_day_title">
+            Chọn thứ và xe rác đến thu gom
+        </h3>
+
+        <select id="daySelect"></select>
+
+        <br><br>
+
+        <button id="confirmDay" data-i18n="confirm">
+            Xác nhận
+        </button>
+    </div>
+</div>
+
+<img src="{% static 'img/congnhan.png' %}" id="worker" class="worker">
+
+{% endblock %}
+
+{% block extra_js %}
+<form style="display:none;">
+    {% csrf_token %}
+</form>
+
+<script src="{% static 'matrix.js' %}"></script>
+
+<script>
+function getCurrentLanguage() {
+    if (window.getAppLanguage) {
+        return window.getAppLanguage();
+    }
+
+    const savedLang =
+        localStorage.getItem("appLanguage") ||
+        localStorage.getItem("language") ||
+        localStorage.getItem("lang") ||
+        localStorage.getItem("selectedLanguage");
+
+    if (savedLang === "en" || savedLang === "english") {
+        return "en";
+    }
+
+    return "vi";
+}
+
+const PAGE_TRANSLATIONS = {
+    vi: {
+        collected_trash: "Rác đã thu thập",
+        truck_coming_after: "Xe thu gom rác xuất hiện sau:",
+        choose_day_title: "Chọn thứ và xe rác đến thu gom",
+        confirm: "Xác nhận"
+    },
+    en: {
+        collected_trash: "Collected trash",
+        truck_coming_after: "Garbage truck arrives in:",
+        choose_day_title: "Choose a day for garbage collection",
+        confirm: "Confirm"
+    }
+};
+
+function applyMatrixPageLanguage() {
+    const lang = getCurrentLanguage();
+    const translations = PAGE_TRANSLATIONS[lang] || PAGE_TRANSLATIONS.vi;
+
+    document.querySelectorAll("[data-i18n]").forEach(function (item) {
+        const key = item.getAttribute("data-i18n");
+
+        if (translations[key]) {
+            item.textContent = translations[key];
+        }
+    });
+
+    if (window.updateMatrixLanguage) {
+        window.updateMatrixLanguage(lang);
+    }
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    applyMatrixPageLanguage();
+});
+
+window.addEventListener("appLanguageChanged", function () {
+    applyMatrixPageLanguage();
+});
+
+window.addEventListener("storage", function () {
+    applyMatrixPageLanguage();
+});
+</script>
+{% endblock %}

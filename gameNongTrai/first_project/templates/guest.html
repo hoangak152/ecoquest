@@ -1,0 +1,171 @@
+{% extends 'baseheading.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'style_guest.css' %}">
+
+<style>
+/* GIỮ NGUYÊN */
+#nextLevelBtn {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 99999;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    background: rgba(0,0,0,0.75);
+    border-radius: 24px;
+    padding: 40px 60px;
+    text-align: center;
+    animation: popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+@keyframes popIn {
+    from { transform: translate(-50%,-50%) scale(0.6); opacity:0; }
+    to   { transform: translate(-50%,-50%) scale(1);   opacity:1; }
+}
+#nextLevelBtn .lv-title { font-size:32px; font-weight:bold; color:#FFD700; }
+#nextLevelBtn .lv-sub   { font-size:16px; color:#fff; opacity:0.85; }
+#nextLevelBtn .lv-btn {
+    margin-top:8px; padding:16px 48px; font-size:22px; font-weight:bold;
+    background: linear-gradient(135deg,#56ab2f,#a8e063);
+    color:white; border:none; border-radius:50px; cursor:pointer;
+}
+#levelBadge {
+    position:fixed; top:10px; left:20px; z-index:9999;
+    background:rgba(0,0,0,0.5); color:#FFD700;
+    font-size:18px; font-weight:bold;
+    padding:6px 18px; border-radius:20px;
+}
+</style>
+{% endblock %}
+
+{% block body_block %}
+
+<div id="levelBadge">🌾 Level 1</div>
+
+<!-- THANH NÚT CỐ ĐỊNH PHÍA TRÊN -->
+<div class="top-action-bar">
+    <!-- Rác -->
+    <a href="#" onclick="requireLoginFeature(event)" title="Thùng rác" class="top-action-btn">
+        <i class="bi bi-trash-fill"></i>
+    </a>
+
+    <!-- Cửa hàng -->
+    <a href="#" onclick="requireLoginFeature(event)" title="Cửa hàng" class="top-action-btn">
+        <i class="bi bi-bag-plus-fill"></i>
+    </a>
+
+    <!-- Âm thanh -->
+    <button type="button" id="musicBtn" title="Âm thanh" class="top-action-btn music-toggle">
+        🔊
+    </button>
+
+    <!-- Logout -->
+    <form id="logout-form" method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button type="submit" title="Đăng xuất" class="top-action-btn">
+            <i class="bi bi-box-arrow-in-left"></i>
+        </button>
+    </form>
+</div>
+
+<div style="position:absolute;top:-55px;right:-5px;">
+    <div id="coinCounter">{{ coin|default:0 }} 💰</div>
+</div>
+
+<div class="page-recycle" style="position:relative;width:100%;height:720px;display:flex;">
+    <canvas id="treeCanvas" width="1300" height="720"
+        style="position:absolute;top:0;left:-480px;"></canvas>
+
+    <div class="game-area" style="position:relative;width:720px;height:720px;margin-left:20px;">
+        <canvas id="gameCanvas" width="720" height="720"></canvas>
+
+        <div>
+           <div class="luong luong-1" id="luong1"></div>
+            <div class="luong luong-2" id="luong2"></div>
+            <div class="luong luong-3" id="luong3"></div>
+        </div>
+
+
+        <div class="right decor">
+            <div class="bin graphic red" data-accept="hazard" style="cursor:pointer">
+                <img src="{% static 'bins/bin-red.png' %}">
+            </div>
+            <div class="bin graphic" data-accept="recycle" style="cursor:pointer">
+                <img src="{% static 'bins/bin-blue.png' %}">
+            </div>
+            <div class="bin graphic green" data-accept="organic" style="cursor:pointer">
+                <img src="{% static 'bins/bin-green.png' %}">
+            </div>
+            <div class="bin graphic" data-accept="other" style="cursor:pointer">
+                <img src="{% static 'bins/bin-yellow.png' %}">
+            </div>
+        </div>
+      </div>
+    </div>
+<div id="toast"></div>
+
+<!-- POPUP -->
+<div id="nextLevelBtn">
+    <div class="lv-title" id="lvTitle"></div>
+    <div class="lv-sub" id="lvSub"></div>
+    <button class="lv-btn" id="lvActionBtn"></button>
+</div>
+<audio id="bgMusic" loop><source src="{% static 'music/nen.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-giay"><source src="{% static 'music/giay.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-lon"><source src="{% static 'music/lon.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-chai"><source src="{% static 'music/chai.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-vochuoi"><source src="{% static 'music/vochuoi.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-rauxakac"><source src="{% static 'music/rauxanh.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-tuirac"><source src="{% static 'music/tuirac.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-vienpin"><source src="{% static 'music/pin.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-kimtiem"><source src="{% static 'music/kimtiem.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-caidia"><source src="{% static 'music/dia.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-biagiay"><source src="{% static 'music/bia giay.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-hopthiec"><source src="{% static 'music/hop thiec.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-giaybao"><source src="{% static 'music/giay bao.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-hopgiay"><source src="{% static 'music/hop giay.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-chailo"><source src="{% static 'music/chai lo.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-lythuytinh"><source src="{% static 'music/ly thuy tinh.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-rau"><source src="{% static 'music/rau.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-ca"><source src="{% static 'music/ca.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-votrung"><source src="{% static 'music/vo trung.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-la"><source src="{% static 'music/la.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-bacaphe"><source src="{% static 'music/ba ca phe.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-vodua"><source src="{% static 'music/vo dua.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-bamia"><source src="{% static 'music/ba mia.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-cachua"><source src="{% static 'music/ca chua.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-binhgas"><source src="{% static 'music/binh gas.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-thungxop"><source src="{% static 'music/thung xop.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-napchai"><source src="{% static 'music/nap chai.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-hopxop"><source src="{% static 'music/hop xop.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-dochoi"><source src="{% static 'music/do choi.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-chaithuytinh"><source src="{% static 'music/chai thuy tinh.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-gach"><source src="{% static 'music/gach.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-snack"><source src="{% static 'music/snack.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-thuoc"><source src="{% static 'music/thuoc.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-hoachat"><source src="{% static 'music/hoa chat.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-thuocsau"><source src="{% static 'music/thuoc sau.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-axit"><source src="{% static 'music/axit.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-nhietke"><source src="{% static 'music/nhiet ke.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-dienthoai"><source src="{% static 'music/dien thoai.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-acquy"><source src="{% static 'music/ac quy.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-thungracnguyhia"><source src="{% static 'music/racnguyhai.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-thungrachtaiche"><source src="{% static 'music/ractaiche.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-thungrachuuco"><source src="{% static 'music/rachuuco.m4a' %}" type="audio/mpeg"></audio>
+<audio id="snd-thungrackhac"><source src="{% static 'music/rackhac.mp3' %}" type="audio/mpeg"></audio>
+
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script>const USER_ID = 0;</script> <!-- guest -->
+
+<script src="{% static 'main_guest.js' %}"></script>
+
+
+{% endblock %}

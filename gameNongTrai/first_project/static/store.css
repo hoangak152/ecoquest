@@ -1,0 +1,275 @@
+/* ==============================
+   STORE RESPONSIVE FIX
+============================== */
+
+html,
+body {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+body {
+    background: #000;
+}
+
+
+.store-viewport {
+    position: relative;
+    width: 100vw;
+
+    /* trừ chiều cao footer, ví dụ footer cao khoảng 70px */
+    height: calc(100vh - 260px);
+
+    overflow: hidden;
+    background: #fff;
+}
+
+
+.store-stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+
+    width: 1740px;
+    height: 750px;
+
+    transform-origin: center center;
+}
+
+/* Ảnh nền cửa hàng */
+#anhStore {
+    position: absolute;
+    inset: 0;
+    width: 1740px;
+    height: 750px;
+    z-index: 0;
+}
+
+#anhStore img {
+    width: 1740px;
+    height: 750px;
+    display: block;
+    object-fit: fill;
+}
+
+/* ==============================
+   THANH TRÊN: COIN / MUSIC / BACK
+============================== */
+
+.store-top-bar {
+    position: absolute;
+    top: 35px;
+    right: 80px;
+    z-index: 20;
+
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 18px;
+}
+
+.store-coin {
+    min-width: 120px;
+    height: 58px;
+    padding: 0 18px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 28px;
+    font-weight: bold;
+    color: black;
+    white-space: nowrap;
+
+    background: rgba(255, 255, 255, 0.55);
+    border-radius: 16px;
+}
+
+.store-btn {
+    width: 58px;
+    height: 58px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: none;
+    outline: none;
+    background: rgba(255, 255, 255, 0.55);
+    color: black;
+    text-decoration: none;
+
+    border-radius: 16px;
+    font-size: 38px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.store-btn:hover {
+    transform: scale(1.08);
+    background: rgba(255, 255, 255, 0.85);
+}
+
+/* ==============================
+   SHOP SLOTS
+============================== */
+
+#productSlots {
+    position: absolute;
+    top: 285px;
+    left: 160px;
+    z-index: 5;
+
+    display: grid;
+    grid-template-columns: repeat(5, 110px);
+    gap: 22px;
+}
+
+#petSlots {
+    position: absolute;
+    top: 380px;
+    left: 160px;
+    z-index: 5;
+
+    display: grid;
+    grid-template-columns: repeat(5, 110px);
+    gap: 22px;
+}
+
+.slot {
+    width: 95px;
+    height: 95px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.slot img {
+    width: 70px;
+    height: 70px;
+    object-fit: contain;
+}
+
+.price {
+    color: gold;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+/* ==============================
+   INVENTORY
+============================== */
+
+#productInventory {
+    position: absolute;
+    top: 245px;
+    right: 150px;
+    z-index: 5;
+
+    display: grid;
+    grid-template-columns: repeat(5, 80px);
+    gap: 40px;
+}
+
+#petInventory {
+    position: absolute;
+    top: 470px;
+    right: 150px;
+    z-index: 5;
+
+    display: grid;
+    grid-template-columns: repeat(5, 80px);
+    gap: 40px;
+}
+
+.inventory-slot {
+    width: 75px;
+    height: 75px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    position: relative;
+}
+
+.inventory-slot img {
+    width: 55px;
+    height: 55px;
+    object-fit: contain;
+}
+
+.count {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+
+    background: red;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+
+    border-radius: 10px;
+    padding: 1px 5px;
+}
+
+/* ==============================
+   NOTIFY
+============================== */
+
+.notify {
+    position: absolute;
+    top: 150px;
+    right: 300px;
+    z-index: 9999;
+
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 8px;
+
+    opacity: 0;
+    transition: 0.3s;
+}
+
+.notify.error {
+    background: rgba(255, 0, 0, 0.8);
+}
+
+.notify.success {
+    background: rgba(0, 180, 0, 0.85);
+}
+
+.notify.show {
+    opacity: 1;
+}
+
+/* ==============================
+   EFFECTS
+============================== */
+
+.coin-error {
+    color: red !important;
+    transition: 0.3s;
+}
+
+.shake {
+    animation: shake 0.3s;
+}
+
+@keyframes shake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-5px); }
+    100% { transform: translateX(0); }
+}
+* {
+    user-select: none;
+    -webkit-user-select: none;
+}

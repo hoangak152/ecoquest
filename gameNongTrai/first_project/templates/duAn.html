@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block body_block %}
+
+
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nông Trại Xanh - Thực trạng & Mục tiêu</title>
+  <link rel="stylesheet" href="{% static 'intro.css' %}" />
+</head>
+<body>
+  <header>
+    <h1>Nông Trại Xanh</h1>
+    <p>Thực trạng & Mục tiêu của trò chơi</p>
+  </header>
+
+  <section class="intro">
+    <img src="{% static 'img/thuc_trang.jpg' %}"  alt="Nông trại xanh" class="hero-img" />
+
+    <h2>1. Thực trạng môi trường hiện nay</h2>
+    <p>
+      Hiện nay, vấn đề rác thải và ô nhiễm môi trường đang trở nên nghiêm trọng hơn bao giờ hết.
+      Nhiều bạn trẻ chưa có thói quen phân loại rác, dẫn đến việc xử lý rác gặp khó khăn
+      và gây ảnh hưởng lớn đến đất, nước và không khí.
+        <br> Đặc biệt, rác thải nhựa và rác sinh hoạt nếu không được phân loại đúng cách
+      sẽ làm tăng nguy cơ ô nhiễm và ảnh hưởng trực tiếp đến sức khỏe con người và sinh vật.
+    </p>
+
+  </section>
+
+  <section class="goal">
+    <h2>2. Mục tiêu của trò chơi "Nông Trại Xanh"</h2>
+    <p>
+      Trò chơi Nông Trại Xanh được tạo ra với mong muốn giúp người chơi,
+      đặc biệt là học sinh, sinh viên, hiểu rõ hơn về ý nghĩa của việc phân loại rác.
+      Thông qua các hoạt động kéo – thả rác vào đúng thùng, người chơi sẽ:
+    </p>
+    <ul>
+      <li>Nhận biết các loại rác khác nhau (hữu cơ, tái chế, nguy hại, y tế,...)</li>
+      <li>Hình thành thói quen phân loại rác đúng cách</li>
+      <li>Nâng cao ý thức bảo vệ môi trường</li>
+      <li>Giải trí theo cách nhẹ nhàng và có ích</li>
+    </ul>
+
+    <img src="{% static 'img/giai_phap.png' %}"  alt="Phân loại rác" class="sub-img" />
+  </section>
+
+  <footer>
+    <p>© 2025 - Dự án Nông Trại Xanh</p>
+  </footer>
+</body>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'main.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,120 @@
+
+body {
+    background:
+        radial-gradient(circle at top left, rgba(162, 230, 167, 0.45), transparent 35%),
+        radial-gradient(circle at bottom right, rgba(202, 255, 209, 0.5), transparent 30%),
+        linear-gradient(135deg, #f4fff4 0%, #eaffea 45%, #ffffff 100%);
+    min-height: 100vh;
+}
+
+.local-admin-page {
+    background: rgba(255, 255, 255, 0.72);
+    border: 2px solid rgba(133, 204, 137, 0.35);
+    border-radius: 28px;
+    padding: 28px;
+    box-shadow: 0 18px 45px rgba(64, 145, 72, 0.16);
+    backdrop-filter: blur(8px);
+    position: relative;
+    overflow: hidden;
+}
+* {
+    user-select: none;
+    -webkit-user-select: none;
+}
+.local-admin-page::before {
+    content: "🌱";
+    position: absolute;
+    top: 18px;
+    right: 28px;
+    font-size: 48px;
+    opacity: 0.22;
+}
+
+.local-admin-title {
+    color: #2f8f46;
+    font-weight: 800;
+    margin-bottom: 18px;
+    text-shadow: 1px 1px 0 #dfffe3;
+}
+
+h3 {
+    color: #2f8f46;
+    font-weight: 750;
+    margin-top: 28px;
+    margin-bottom: 14px;
+}
+
+.table {
+    background: white;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(47, 143, 70, 0.08);
+}
+
+.table thead th {
+    background: #dff8df;
+    color: #267a3b;
+    border-color: #c9edcd;
+    font-weight: 700;
+}
+
+.table tbody td {
+    vertical-align: middle;
+    border-color: #e5f5e6;
+}
+
+.btn-primary,
+.btn-warning,
+.btn-info,
+.btn-secondary,
+.btn-success {
+    border-radius: 999px;
+    padding-left: 18px;
+    padding-right: 18px;
+    font-weight: 600;
+}
+
+.btn-primary {
+    background: #48a868;
+    border-color: #48a868;
+}
+
+.btn-primary:hover {
+    background: #3b9658;
+    border-color: #3b9658;
+}
+
+.btn-warning {
+    background: #ffcf70;
+    border-color: #ffcf70;
+    color: #5a3b00;
+}
+
+.btn-info {
+    background: #8be3b1;
+    border-color: #8be3b1;
+    color: #155c35;
+}
+
+.btn-success {
+    background: #42b883;
+    border-color: #42b883;
+}
+
+.alert-info {
+    background: #e5ffe8;
+    border-color: #b9efc0;
+    color: #2d7e3f;
+    border-radius: 18px;
+}
+
+.alert-warning {
+    background: #fff8d8;
+    border-color: #ffeaa0;
+    color: #735900;
+    border-radius: 18px;
+}
+
+img {
+    border-radius: 12px;
+}

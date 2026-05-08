@@ -1,0 +1,979 @@
+{% extends 'baseheading.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'style.css' %}">
+<style>
+#nextLevelBtn {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 99999;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    background: rgba(0,0,0,0.75);
+    border-radius: 24px;
+    padding: 40px 60px;
+    text-align: center;
+    animation: popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+
+@keyframes popIn {
+    from { transform: translate(-50%,-50%) scale(0.6); opacity:0; }
+    to   { transform: translate(-50%,-50%) scale(1);   opacity:1; }
+}
+
+#nextLevelBtn .lv-title {
+    font-size:32px;
+    font-weight:bold;
+    color:#FFD700;
+}
+
+#nextLevelBtn .lv-sub {
+    font-size:16px;
+    color:#fff;
+    opacity:0.85;
+}
+
+#nextLevelBtn .lv-btn {
+    margin-top:8px;
+
+    padding:16px 48px;
+    font-size:22px;
+    font-weight:bold;
+    background: linear-gradient(135deg,#56ab2f,#a8e063);
+    color:white;
+    border:none;
+    border-radius:50px;
+    cursor:pointer;
+    box-shadow:0 6px 20px rgba(0,0,0,0.3);
+    transition:transform 0.15s;
+}
+
+#nextLevelBtn .lv-btn:hover {
+    transform:scale(1.06);
+}
+
+#levelBadge {
+    position:fixed;
+    top:10px;
+    left:20px;
+    z-index:9999;
+    background:rgba(0,0,0,0.5);
+    color:#FFD700;
+    font-size:18px;
+    font-weight:bold;
+    padding:6px 18px;
+    border-radius:20px;
+    letter-spacing:1px;
+}
+</style>
+{% endblock %}
+
+{% block body_block %}
+
+<div id="levelBadge">🌾 Level 1</div>
+
+<div id="levelIntroScreen">
+    <img id="levelIntroImage" src="" alt="Giới thiệu level">
+
+    <button id="cleanTrashBtn" onclick="enterSelectedLevel()">
+        Giúp đỡ nào !
+    </button>
+</div>
+
+<div class="top-toolbar">
+    <a href="{% url 'gioHang' %}" class="toolbar-btn" title="Kho rác">
+        <i class="bi bi-trash-fill"></i>
+    </a>
+
+    <a href="{% url 'cuaHang' %}" class="toolbar-btn" title="Cửa hàng">
+        <i class="bi bi-bag-plus-fill"></i>
+    </a>
+
+    <button id="musicBtn" type="button" class="toolbar-btn music-btn" title="Âm thanh">
+        🔊
+    </button>
+
+    <form id="logout-form"
+          method="post"
+          action="{% url 'accounts:logout' %}"
+          onsubmit="clearTrashOnLogout()">
+        {% csrf_token %}
+        <button type="submit" class="toolbar-btn" title="Đăng xuất">
+            <i class="bi bi-box-arrow-in-left"></i>
+        </button>
+    </form>
+</div>
+
+<div class="coin-panel">
+    <div id="coinCounter" data-coin="{{ coin }}"
+         style="font-size:22px;font-weight:bold;color:gold;background:rgba(0,0,0,0.35);padding:4px 14px;border-radius:20px;letter-spacing:1px;text-shadow:0 1px 3px rgba(0,0,0,0.5);">
+        {{ coin|default:0 }} 💰
+    </div>
+</div>
+
+<div id="gameViewport" class="game-viewport" style="display:none;">
+    <div id="gameStage" class="game-stage">
+        <div class="page-recycle">
+            <canvas id="treeCanvas" width="1300" height="720"></canvas>
+
+            <div class="game-area">
+                <canvas id="gameCanvas" width="720" height="720"></canvas>
+                <div id="trashLayer" class="trash-layer"></div>
+
+                <div>
+                    <p></p>
+                    <div class="luong luong-1" id="luong1"></div>
+                    <div class="luong luong-2" id="luong2"></div>
+                    <div class="luong luong-3" id="luong3"></div>
+                </div>
+
+                <div class="right decor">
+                    <div class="bin graphic red" data-accept="hazard" style="cursor:pointer">
+                        <img src="{% static 'bins/bin-red.png' %}" alt="Thùng rác nguy hại">
+                    </div>
+
+                    <div class="bin graphic" data-accept="recycle" style="cursor:pointer">
+                        <img src="{% static 'bins/bin-blue.png' %}" alt="Thùng rác tái chế">
+                    </div>
+
+                    <div class="bin graphic green" data-accept="organic" style="cursor:pointer">
+                        <img src="{% static 'bins/bin-green.png' %}" alt="Thùng rác hữu cơ">
+                    </div>
+
+                    <div class="bin graphic" data-accept="other" style="cursor:pointer">
+                        <img src="{% static 'bins/bin-yellow.png' %}" alt="Thùng rác khác">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <img src="{% static 'gif/butterfly.gif' %}" class="animal fly-gif">
+        <img src="{% static 'gif/butterflyo.gif' %}" class="animal flyo-gif">
+        <img src="{% static 'img/dogs.png' %}" class="animal dog" onclick="dogClick(this)">
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="nextLevelBtn">
+    <div class="lv-title" id="lvTitle">Hoàn thành màn chơi!</div>
+    <div class="lv-sub" id="lvSub">Bạn muốn tiếp tục không?</div>
+    <button class="lv-btn" id="lvActionBtn" onclick="showMap()">Về bản đồ</button>
+</div>
+
+<audio id="bgMusic" loop><source src="{% static 'music/nen.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-giay"><source src="{% static 'music/giay.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-lon"><source src="{% static 'music/lon.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-chai"><source src="{% static 'music/chai.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-vochuoi"><source src="{% static 'music/vochuoi.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-rauxakac"><source src="{% static 'music/rauxanh.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-tuirac"><source src="{% static 'music/tuirac.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-vienpin"><source src="{% static 'music/pin.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-kimtiem"><source src="{% static 'music/kimtiem.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-caidia"><source src="{% static 'music/dia.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-biagiay"><source src="{% static 'music/bia giay.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-hopthiec"><source src="{% static 'music/hop thiec.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-giaybao"><source src="{% static 'music/giay bao.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-hopgiay"><source src="{% static 'music/hop giay.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-chailo"><source src="{% static 'music/chai lo.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-lythuytinh"><source src="{% static 'music/ly thuy tinh.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-rau"><source src="{% static 'music/rau.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-ca"><source src="{% static 'music/ca.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-votrung"><source src="{% static 'music/vo trung.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-la"><source src="{% static 'music/la.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-bacaphe"><source src="{% static 'music/ba ca phe.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-vodua"><source src="{% static 'music/vo dua.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-bamia"><source src="{% static 'music/ba mia.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-cachua"><source src="{% static 'music/ca chua.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-binhgas"><source src="{% static 'music/binh gas.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-thungxop"><source src="{% static 'music/thung xop.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-napchai"><source src="{% static 'music/nap chai.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-hopxop"><source src="{% static 'music/hop xop.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-dochoi"><source src="{% static 'music/do choi.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-chaithuytinh"><source src="{% static 'music/chai thuy tinh.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-gach"><source src="{% static 'music/gach.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-snack"><source src="{% static 'music/snack.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-thuoc"><source src="{% static 'music/thuoc.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-hoachat"><source src="{% static 'music/hoa chat.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-thuocsau"><source src="{% static 'music/thuoc sau.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-axit"><source src="{% static 'music/axit.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-nhietke"><source src="{% static 'music/nhiet ke.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-dienthoai"><source src="{% static 'music/dien thoai.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-acquy"><source src="{% static 'music/ac quy.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-shoe"><source src="{% static 'music/shoe.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-thungracnguyhia"><source src="{% static 'music/racnguyhai.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-thungrachtaiche"><source src="{% static 'music/ractaiche.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-thungrachuuco"><source src="{% static 'music/rachuuco.m4a' %}" type="audio/mpeg"></audio>
+<audio id="snd-thungrackhac"><source src="{% static 'music/rackhac.mp3' %}" type="audio/mpeg"></audio>
+
+<button id="harvestBtn"
+        style="position:fixed;bottom:40px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:auto;padding:15px 35px;font-size:22px;background:green;color:white;border-radius:10px;display:none;">
+    💰 Thu hoạch
+</button>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const START_LEVEL = {{ level|default:0 }};
+const USER_ID = {{ request.user.id }};
+</script>
+
+<script src="{% static 'main.js' %}"></script>
+<script src="{% static 'tree.js' %}"></script>
+
+<script>
+function resizeGameStage() {
+    const viewport = document.getElementById('gameViewport');
+    const stage = document.getElementById('gameStage');
+
+    if (!viewport || !stage) return;
+
+    const DESIGN_W = 1300;
+    const DESIGN_H = 720;
+
+    const scale = Math.min(
+        viewport.clientWidth / DESIGN_W,
+        viewport.clientHeight / DESIGN_H
+    );
+
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+}
+
+window.addEventListener('load', resizeGameStage);
+window.addEventListener('resize', resizeGameStage);
+document.addEventListener('DOMContentLoaded', resizeGameStage);
+</script>
+
+<script>
+function normalizeGameLanguage(value) {
+    const lang = String(value || "").toLowerCase();
+
+    if (lang === "en" || lang === "english") {
+        return "en";
+    }
+
+    return "vi";
+}
+
+function getGameLanguage() {
+    if (typeof window.getAppLanguage === "function") {
+        return normalizeGameLanguage(window.getAppLanguage());
+    }
+
+    const savedLang =
+        localStorage.getItem("appLanguage") ||
+        localStorage.getItem("language") ||
+        localStorage.getItem("lang") ||
+        localStorage.getItem("selectedLanguage");
+
+    return normalizeGameLanguage(savedLang);
+}
+
+const GAME_TEXT = {
+    vi: {
+        help: "Giúp đỡ nào !",
+        trash_store: "Kho rác",
+        shop: "Cửa hàng",
+        sound: "Âm thanh",
+        logout: "Đăng xuất",
+        harvest: "💰 Thu hoạch",
+        level_intro_alt: "Giới thiệu level",
+        level: "Level",
+
+        finish_level: "Hoàn thành màn chơi!",
+        next_level_question: "Bạn muốn tiếp tục không?",
+        go_to_map: "Về bản đồ",
+
+        final_title: "Làm tốt lắm! Bạn đã hoàn thành",
+        final_sub: "Bạn đã dọn sạch tất cả màn chơi",
+        continue: "Tiếp tục !!!",
+
+        clean_message: "Tất cả đã sạch rồi, giỏi lắm!",
+
+        replay_title: "Chơi lại?",
+        replay_sub: "Bạn muốn chơi lại từ Level 1 không?",
+        yes: "Có",
+        no: "Không",
+
+        default_bin_alt: "Thùng rác",
+        hazard_bin: "Thùng rác nguy hại",
+        recycle_bin: "Thùng rác tái chế",
+        organic_bin: "Thùng rác hữu cơ",
+        other_bin: "Thùng rác khác"
+    },
+
+    en: {
+        help: "Let's help!",
+        trash_store: "Trash storage",
+        shop: "Store",
+        sound: "Sound",
+        logout: "Log out",
+        harvest: "💰 Harvest",
+        level_intro_alt: "Level intro",
+        level: "Level",
+
+        finish_level: "Finish Level!",
+        next_level_question: "Do you want to continue?",
+        go_to_map: "Go to map",
+
+        final_title: "Good job! You are done",
+        final_sub: "You cleaned every level",
+        continue: "Continue !!!",
+
+        clean_message: "Everything is clean, good job!",
+
+        replay_title: "Replay?",
+        replay_sub: "Do you want to restart from Level 1?",
+        yes: "Yes",
+        no: "No",
+
+        default_bin_alt: "Trash bin",
+        hazard_bin: "Hazardous waste bin",
+        recycle_bin: "Recyclable waste bin",
+        organic_bin: "Organic waste bin",
+        other_bin: "Other waste bin"
+    }
+};
+
+function gameText(key) {
+    const lang = getGameLanguage();
+
+    return GAME_TEXT[lang]?.[key] || GAME_TEXT.vi[key] || key;
+}
+
+function getDefaultBinAlt(type) {
+    const keyMap = {
+        hazard: "hazard_bin",
+        recycle: "recycle_bin",
+        organic: "organic_bin",
+        other: "other_bin"
+    };
+
+    return gameText(keyMap[type] || "default_bin_alt");
+}
+
+function getBinLabel(bin) {
+    if (!bin) return gameText("default_bin_alt");
+
+    const lang = getGameLanguage();
+
+    if (lang === "en") {
+        return bin.label_en || bin.label_vi || bin.name_en || bin.name_vi || bin.type || gameText("default_bin_alt");
+    }
+
+    return bin.label_vi || bin.label_en || bin.name_vi || bin.name_en || bin.type || gameText("default_bin_alt");
+}
+
+function setLevelBadge(levelIndex) {
+    const badge = document.getElementById("levelBadge");
+
+    if (badge) {
+        badge.textContent = "🌾 " + gameText("level") + " " + (levelIndex + 1);
+    }
+}
+
+let currentPopupMode = "default";
+
+function renderPopupLanguage() {
+    const titleEl = document.getElementById("lvTitle");
+    const subEl = document.getElementById("lvSub");
+    const btnEl = document.getElementById("lvActionBtn");
+    const noBtn = document.getElementById("noReplayBtn");
+
+    if (!titleEl || !subEl || !btnEl) return;
+
+    if (currentPopupMode === "replay") {
+        titleEl.textContent = gameText("replay_title");
+        subEl.textContent = gameText("replay_sub");
+        btnEl.textContent = gameText("yes");
+
+        if (noBtn) {
+            noBtn.textContent = gameText("no");
+        }
+
+        return;
+    }
+
+    if (currentPopupMode === "final") {
+        titleEl.textContent = gameText("final_title");
+        subEl.textContent = gameText("final_sub");
+        btnEl.textContent = gameText("continue");
+        return;
+    }
+
+    if (currentPopupMode === "map") {
+        titleEl.textContent = gameText("finish_level");
+        subEl.textContent = gameText("next_level_question");
+        btnEl.textContent = gameText("go_to_map");
+        return;
+    }
+
+    titleEl.textContent = gameText("finish_level");
+    subEl.textContent = gameText("next_level_question");
+    btnEl.textContent = gameText("go_to_map");
+}
+
+function updateDefaultBinLabels() {
+    document.querySelectorAll(".right .graphic").forEach(div => {
+        const type = div.dataset.accept || "";
+        const img = div.querySelector("img");
+
+        if (!img) return;
+
+        if (div.classList.contains("dynamic-bin")) {
+            const bin = {
+                type: type,
+                label_vi: div.dataset.labelVi || "",
+                label_en: div.dataset.labelEn || ""
+            };
+
+            const label = getBinLabel(bin);
+
+            img.alt = label;
+            img.title = label;
+        } else {
+            const label = getDefaultBinAlt(type);
+
+            img.alt = label;
+            img.title = label;
+        }
+    });
+}
+
+function applyGameLanguage() {
+    const cleanTrashBtn = document.getElementById("cleanTrashBtn");
+    const levelIntroImage = document.getElementById("levelIntroImage");
+    const harvestBtn = document.getElementById("harvestBtn");
+    const musicBtn = document.getElementById("musicBtn");
+    const logoutBtn = document.querySelector("#logout-form button");
+    const toolbarBtns = document.querySelectorAll(".top-toolbar .toolbar-btn");
+
+    if (cleanTrashBtn) {
+        cleanTrashBtn.textContent = gameText("help");
+    }
+
+    if (levelIntroImage) {
+        levelIntroImage.alt = gameText("level_intro_alt");
+    }
+
+    if (harvestBtn) {
+        harvestBtn.textContent = gameText("harvest");
+    }
+
+    if (toolbarBtns[0]) {
+        toolbarBtns[0].title = gameText("trash_store");
+    }
+
+    if (toolbarBtns[1]) {
+        toolbarBtns[1].title = gameText("shop");
+    }
+
+    if (musicBtn) {
+        musicBtn.title = gameText("sound");
+    }
+
+    if (logoutBtn) {
+        logoutBtn.title = gameText("logout");
+    }
+
+    setLevelBadge(currentLevel || 0);
+    renderPopupLanguage();
+    updateDefaultBinLabels();
+}
+
+const LEVELS = [
+    {
+        bg: "{% static 'img/background.png' %}",
+        bgClean: "{% static 'img/bg.clean.jpg' %}",
+        label: " Level 1",
+        trash: [
+            { id:"r1", src:"{% static 'trash/rau.jpg' %}", type:"organic", snd:"rau" },
+            { id:"r2", src:"{% static 'trash/cachua.jpg' %}", type:"organic", snd:"cachua" },
+            { id:"r3", src:"{% static 'trash/giaybao.jpg' %}", type:"recycle", snd:"giaybao" },
+            { id:"r4", src:"{% static 'trash/lonnuoc.jpg' %}", type:"recycle", snd:"lon" },
+            { id:"r5", src:"{% static 'trash/plastic_bag.png' %}", type:"other", snd:"tuirac" },
+            { id:"r6", src:"{% static 'trash/pin.png' %}", type:"hazard", snd:"vienpin" },
+            { id:"r7", src:"{% static 'trash/thuocsau.jpg' %}", type:"hazard", snd:"thuocsau" },
+            { id:"r8", src:"{% static 'trash/thuoc.png' %}", type:"hazard", snd:"thuoc" },
+            { id:"r9", src:"{% static 'trash/snack.jpg' %}", type:"other", snd:"snack" }
+        ]
+    },
+    {
+        bg: "{% static 'img/level2.jpg' %}",
+        bgClean: "{% static 'img/level2.clean.jpg' %}",
+        label: " Level 2",
+        trash: [
+            { id:"r1", src:"{% static 'trash/la.jpg' %}", type:"organic", snd:"la" },
+            { id:"r2", src:"{% static 'trash/vodua.jpg' %}", type:"organic", snd:"vodua" },
+            { id:"r3", src:"{% static 'trash/chainuoc.jpg' %}", type:"recycle", snd:"chai" },
+            { id:"r4", src:"{% static 'trash/biagiay.jpg' %}", type:"recycle", snd:"biagiay" },
+            { id:"r6", src:"{% static 'trash/hopgiay.jpg' %}", type:"recycle", snd:"hopgiay" },
+            { id:"r7", src:"{% static 'trash/nhietke.png' %}", type:"hazard", snd:"nhietke" },
+            { id:"r8", src:"{% static 'trash/acquy.jpg' %}", type:"hazard", snd:"acquy" },
+            { id:"r9", src:"{% static 'trash/toy.jpg' %}", type:"other", snd:"dochoi" },
+            { id:"r5", src:"{% static 'trash/napchai.jpg' %}", type:"other", snd:"napchai" }
+        ]
+    },
+    {
+        bg: "{% static 'img/level3.jpg' %}",
+        bgClean: "{% static 'img/level3_clean.jpg' %}",
+        label: " Level 3",
+        trash: [
+            { id:"r1", src:"{% static 'trash/bamia.jpg' %}", type:"organic", snd:"bamia" },
+            { id:"r2", src:"{% static 'trash/bacaphe.jpg' %}", type:"organic", snd:"bacaphe" },
+            { id:"r3", src:"{% static 'trash/chailo.jpg' %}", type:"recycle", snd:"chailo" },
+            { id:"r4", src:"{% static 'trash/lythuytinh.jpg' %}", type:"recycle", snd:"lythuytinh" },
+            { id:"r5", src:"{% static 'trash/axit.jpg' %}", type:"hazard", snd:"axit" },
+            { id:"r6", src:"{% static 'trash/gas.png' %}", type:"hazard", snd:"binhgas" },
+            { id:"r7", src:"{% static 'trash/dienthoai.jpg' %}", type:"hazard", snd:"dienthoai" },
+            { id:"r8", src:"{% static 'trash/shoe.png' %}", type:"other", snd:"shoe" },
+            { id:"r9", src:"{% static 'trash/gach.jpg' %}", type:"other", snd:"gach" }
+        ]
+    },
+    {
+        bg: "{% static 'img/level4.jpg' %}",
+        bgClean: "{% static 'img/level4.clean.jpg' %}",
+        label: " Level 4",
+        trash: [
+            { id:"r1", src:"{% static 'trash/ca.jpg' %}", type:"organic", snd:"ca" },
+            { id:"r2", src:"{% static 'trash/rau.jpg' %}", type:"organic", snd:"rau" },
+            { id:"r3", src:"{% static 'trash/hopgiay.jpg' %}", type:"recycle", snd:"hopgiay" },
+            { id:"r4", src:"{% static 'trash/hopthiet.jpg' %}", type:"recycle", snd:"hopthiec" },
+            { id:"r5", src:"{% static 'trash/ongtiem.png' %}", type:"hazard", snd:"kimtiem" },
+            { id:"r6", src:"{% static 'trash/thuoc.png' %}", type:"hazard", snd:"thuoc" },
+            { id:"r7", src:"{% static 'trash/plastic_bag.png' %}", type:"other", snd:"tuirac" },
+            { id:"r8", src:"{% static 'trash/snack.jpg' %}", type:"other", snd:"snack" },
+            { id:"r9", src:"{% static 'trash/dia.png' %}", type:"other", snd:"caidia" }
+        ]
+    }
+];
+
+let currentLevel = START_LEVEL;
+const LV_STORAGE = `gameLevel_user_${USER_ID}`;
+let selectedLevel = START_LEVEL;
+
+const DEFAULT_LEVEL_TRASH = LEVELS.map(level => {
+    return level.trash.map(item => ({ ...item }));
+});
+
+const LEVEL_INTRO_IMAGES = [
+    "{% static 'img/level_intro/map_lv1.jpg' %}",
+    "{% static 'img/level_intro/map_lv2.jpg' %}",
+    "{% static 'img/level_intro/map_lv3.jpg' %}",
+    "{% static 'img/level_intro/map_lv4.jpg' %}"
+];
+
+let CURRENT_AUDIO = null;
+let CURRENT_IP_CONFIG = null;
+
+function getCurrentAudioLanguage() {
+    return getGameLanguage();
+}
+
+function stopCurrentAudio() {
+    if (!CURRENT_AUDIO) return;
+
+    CURRENT_AUDIO.pause();
+    CURRENT_AUDIO.currentTime = 0;
+}
+
+function playAudioUrl(url) {
+    if (!url) return;
+
+    try {
+        stopCurrentAudio();
+
+        CURRENT_AUDIO = new Audio(url);
+        CURRENT_AUDIO.play().catch(() => {});
+    } catch (error) {
+        console.warn("Không phát được audio:", error);
+    }
+}
+
+function playTrashSound(key) {
+    if (!key) return;
+
+    if (getCurrentAudioLanguage() === "en") {
+        return;
+    }
+
+    const a = document.getElementById("snd-" + key);
+
+    if (!a) return;
+
+    stopCurrentAudio();
+
+    CURRENT_AUDIO = a;
+    a.currentTime = 0;
+    a.play().catch(() => {});
+}
+
+function getLanguageAudioUrl(audioVi, audioEn) {
+    return getCurrentAudioLanguage() === "en"
+        ? (audioEn || "")
+        : (audioVi || "");
+}
+
+async function fetchIpGameConfig(levelIndex) {
+    const apiLevel = levelIndex + 1;
+
+    try {
+        const response = await fetch(`/api/game-config/?level=${apiLevel}`);
+
+        if (!response.ok) {
+            return null;
+        }
+
+        const data = await response.json();
+
+        if (!data.use_custom_config) {
+            console.log("Không có cấu hình theo IP, dùng level mặc định:", data.reason);
+            return null;
+        }
+
+        console.log("Dùng dữ liệu từ trang quản trị:", data);
+        return data;
+    } catch (error) {
+        console.warn("Không lấy được cấu hình theo IP:", error);
+        return null;
+    }
+}
+
+function applyBg(url) {
+    document.body.style.backgroundImage = `url('${url}')`;
+    document.body.style.backgroundSize = 'cover';
+    document.body.style.backgroundPosition = 'center';
+    document.body.style.backgroundAttachment = 'fixed';
+}
+
+const DEFAULT_BINS_HTML = document.querySelector(".right")
+    ? document.querySelector(".right").innerHTML
+    : "";
+
+function restoreDefaultBins() {
+    const binContainer = document.querySelector(".right");
+
+    if (!binContainer) return;
+
+    binContainer.innerHTML = DEFAULT_BINS_HTML;
+    updateDefaultBinLabels();
+}
+
+function renderDynamicBins(bins) {
+    const binContainer = document.querySelector(".right");
+
+    if (!binContainer) {
+        console.warn("Không tìm thấy .right để render thùng.");
+        return;
+    }
+
+    binContainer.innerHTML = "";
+
+    bins.forEach(bin => {
+        const div = document.createElement("div");
+        const binLabel = getBinLabel(bin);
+
+        div.className = `bin graphic dynamic-bin ${bin.type}`;
+        div.dataset.accept = bin.type;
+        div.dataset.audioVi = bin.audio_vi || "";
+        div.dataset.audioEn = bin.audio_en || "";
+        div.dataset.labelVi = bin.label_vi || "";
+        div.dataset.labelEn = bin.label_en || "";
+        div.style.cursor = "pointer";
+
+        div.innerHTML = `
+            <img src="${bin.image}" alt="${binLabel}" title="${binLabel}">
+        `;
+
+        binContainer.appendChild(div);
+    });
+}
+
+function renderTrash(lv) {
+    const items = LEVELS[lv].trash;
+
+    ['luong1', 'luong2', 'luong3'].forEach(id => {
+        const el = document.getElementById(id);
+
+        if (el) {
+            el.innerHTML = '';
+        }
+    });
+
+    const containers = [
+        document.getElementById('luong1'),
+        document.getElementById('luong2'),
+        document.getElementById('luong3'),
+    ];
+
+    [items.slice(0, 3), items.slice(3, 6), items.slice(6, 9)].forEach((group, gi) => {
+        const container = containers[gi];
+
+        if (!container) return;
+
+        group.forEach(item => {
+            const img = document.createElement('img');
+
+            img.src = item.src;
+            img.id = item.id;
+            img.className = 'trash';
+            img.draggable = true;
+            img.dataset.type = item.type;
+            img.dataset.audioVi = item.audio_vi || "";
+            img.dataset.audioEn = item.audio_en || "";
+
+            img.style.width = '100px';
+            img.style.height = 'auto';
+            img.style.cursor = 'grab';
+
+            img.onmousedown = () => {
+                const audioUrl = getLanguageAudioUrl(item.audio_vi, item.audio_en);
+
+                if (audioUrl) {
+                    playAudioUrl(audioUrl);
+                } else if (item.snd) {
+                    playTrashSound(item.snd);
+                }
+            };
+
+            img.ondragstart = e => dragStart(e);
+
+            container.appendChild(img);
+        });
+    });
+}
+
+function rebindBins() {
+    const binSnd = {
+        hazard: 'thungracnguyhia',
+        recycle: 'thungrachtaiche',
+        organic: 'thungrachuuco',
+        other: 'thungrackhac'
+    };
+
+    document.querySelectorAll('.graphic').forEach(div => {
+        div.ondragover = e => {
+            e.preventDefault();
+            div.classList.add('drag-over');
+        };
+
+        div.ondragleave = () => {
+            div.classList.remove('drag-over');
+        };
+
+        div.ondrop = e => dropHandler(e, div);
+
+        div.onmousedown = () => {
+            const audioUrl = getLanguageAudioUrl(
+                div.dataset.audioVi,
+                div.dataset.audioEn
+            );
+
+            if (audioUrl) {
+                playAudioUrl(audioUrl);
+            } else {
+                playTrashSound(binSnd[div.dataset.accept]);
+            }
+        };
+    });
+}
+
+async function loadLevel(lv) {
+    currentLevel = lv;
+    selectedLevel = lv;
+
+    showDecor();
+
+    const config = await fetchIpGameConfig(lv);
+
+    if (config) {
+        CURRENT_IP_CONFIG = config;
+
+        LEVELS[lv].trash = config.trash.map((item, index) => ({
+            id: item.id || `dynamic-trash-${index + 1}`,
+            src: item.src,
+            type: item.type,
+            snd: "",
+            audio_vi: item.audio_vi || "",
+            audio_en: item.audio_en || "",
+            name_vi: item.name_vi || "",
+            name_en: item.name_en || ""
+        }));
+
+        renderDynamicBins(config.bins);
+    } else {
+        CURRENT_IP_CONFIG = null;
+        LEVELS[lv].trash = DEFAULT_LEVEL_TRASH[lv].map(item => ({ ...item }));
+        restoreDefaultBins();
+    }
+
+    applyBg(LEVELS[lv].bg);
+    setLevelBadge(lv);
+
+    renderTrash(lv);
+    rebindBins();
+    applyGameLanguage();
+
+    if (typeof renderGridFromStorage === 'function') {
+        renderGridFromStorage();
+    }
+}
+
+async function goNextLevel() {
+    const next = currentLevel + 1;
+
+    if (next >= LEVELS.length) return;
+
+    await loadLevel(next);
+}
+
+function rewardCompleteLevel() {
+    fetch("/accounts/complete-level/", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value
+        }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            coins = data.coin;
+            updateCoinDisplay();
+        }
+    })
+    .catch(err => {
+        console.error("Lỗi cộng xu hoàn thành level:", err);
+    });
+}
+
+function checkAllTrashCleaned() {
+    const left = [...document.querySelectorAll('.trash')]
+        .filter(t => t.style.visibility !== 'hidden');
+
+    if (left.length > 0) return;
+
+    applyBg(LEVELS[currentLevel].bgClean);
+    hideDecor();
+    showWinEffect();
+    showFarmMessage(gameText("clean_message"), 120);
+
+    rewardCompleteLevel();
+
+    const isLast = currentLevel >= LEVELS.length - 1;
+    const btnEl = document.getElementById('lvActionBtn');
+
+    currentPopupMode = isLast ? "final" : "map";
+
+    if (btnEl) {
+        btnEl.onclick = showMap;
+    }
+
+    renderPopupLanguage();
+
+    const popup = document.getElementById('nextLevelBtn');
+
+    if (popup) {
+        popup.style.display = 'flex';
+    }
+}
+
+function showReplayPopup() {
+    const box = document.getElementById('nextLevelBtn');
+    const btn = document.getElementById('lvActionBtn');
+
+    currentPopupMode = "replay";
+
+    if (btn) {
+        btn.onclick = restartGame;
+    }
+
+    let noBtn = document.getElementById('noReplayBtn');
+
+    if (!noBtn) {
+        noBtn = document.createElement('button');
+        noBtn.id = 'noReplayBtn';
+        noBtn.className = 'lv-btn';
+        noBtn.onclick = () => box.style.display = 'none';
+        box.appendChild(noBtn);
+    }
+
+    renderPopupLanguage();
+
+    box.style.display = 'flex';
+}
+
+function restartGame() {
+    localStorage.setItem(LV_STORAGE, 0);
+    loadLevel(0);
+
+    const popup = document.getElementById('nextLevelBtn');
+
+    if (popup) {
+        popup.style.display = 'none';
+    }
+
+    const noBtn = document.getElementById('noReplayBtn');
+
+    if (noBtn) {
+        noBtn.remove();
+    }
+}
+
+let lastGameLanguage = getGameLanguage();
+
+window.addEventListener("appLanguageChanged", function () {
+    lastGameLanguage = getGameLanguage();
+    applyGameLanguage();
+});
+
+window.addEventListener("storage", function () {
+    lastGameLanguage = getGameLanguage();
+    applyGameLanguage();
+});
+
+setInterval(function () {
+    const currentLanguage = getGameLanguage();
+
+    if (currentLanguage !== lastGameLanguage) {
+        lastGameLanguage = currentLanguage;
+        applyGameLanguage();
+    }
+}, 500);
+
+document.addEventListener("DOMContentLoaded", async function () {
+    applyGameLanguage();
+
+    await loadLevel(START_LEVEL);
+
+    const viewport = document.getElementById('gameViewport');
+
+    if (viewport) {
+        viewport.style.display = 'block';
+    }
+
+    applyGameLanguage();
+});
+
+function showMap() {
+    window.location.href = "/map/";
+}
+
+function hideDecor() {
+    document.querySelectorAll('.decor').forEach(el => {
+        el.style.display = 'none';
+    });
+}
+
+function showDecor() {
+    document.querySelectorAll('.decor').forEach(el => {
+        el.style.display = '';
+    });
+}
+</script>
+{% endblock %}
