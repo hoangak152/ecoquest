@@ -114,49 +114,51 @@
     <div class="lv-sub" id="lvSub"></div>
     <button class="lv-btn" id="lvActionBtn"></button>
 </div>
-<audio id="bgMusic" loop><source src="{% static 'music/nen.mp3' %}" type="audio/mpeg"></audio>
-<audio id="snd-giay"><source src="{% static 'music/giay.mp3' %}" type="audio/mpeg"></audio>
-<audio id="snd-lon"><source src="{% static 'music/lon.mp3' %}" type="audio/mpeg"></audio>
-<audio id="snd-chai"><source src="{% static 'music/chai.mp3' %}" type="audio/mpeg"></audio>
-<audio id="snd-vochuoi"><source src="{% static 'music/vochuoi.mp3' %}" type="audio/mpeg"></audio>
-<audio id="snd-rauxakac"><source src="{% static 'music/rauxanh.mp3' %}" type="audio/mpeg"></audio>
-<audio id="snd-tuirac"><source src="{% static 'music/tuirac.mp3' %}" type="audio/mpeg"></audio>
-<audio id="snd-vienpin"><source src="{% static 'music/pin.mp3' %}" type="audio/mpeg"></audio>
-<audio id="snd-kimtiem"><source src="{% static 'music/kimtiem.mp3' %}" type="audio/mpeg"></audio>
-<audio id="snd-caidia"><source src="{% static 'music/dia.mp3' %}" type="audio/mpeg"></audio>
-<audio id="snd-biagiay"><source src="{% static 'music/bia giay.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-hopthiec"><source src="{% static 'music/hop thiec.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-giaybao"><source src="{% static 'music/giay bao.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-hopgiay"><source src="{% static 'music/hop giay.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-chailo"><source src="{% static 'music/chai lo.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-lythuytinh"><source src="{% static 'music/ly thuy tinh.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-rau"><source src="{% static 'music/rau.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-ca"><source src="{% static 'music/ca.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-votrung"><source src="{% static 'music/vo trung.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-la"><source src="{% static 'music/la.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-bacaphe"><source src="{% static 'music/ba ca phe.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-vodua"><source src="{% static 'music/vo dua.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-bamia"><source src="{% static 'music/ba mia.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-cachua"><source src="{% static 'music/ca chua.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-binhgas"><source src="{% static 'music/binh gas.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-thungxop"><source src="{% static 'music/thung xop.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-napchai"><source src="{% static 'music/nap chai.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-hopxop"><source src="{% static 'music/hop xop.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-dochoi"><source src="{% static 'music/do choi.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-chaithuytinh"><source src="{% static 'music/chai thuy tinh.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-gach"><source src="{% static 'music/gach.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-snack"><source src="{% static 'music/snack.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-thuoc"><source src="{% static 'music/thuoc.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-hoachat"><source src="{% static 'music/hoa chat.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-thuocsau"><source src="{% static 'music/thuoc sau.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-axit"><source src="{% static 'music/axit.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-nhietke"><source src="{% static 'music/nhiet ke.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-dienthoai"><source src="{% static 'music/dien thoai.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-acquy"><source src="{% static 'music/ac quy.m4a' %}" type="audio/mp4"></audio>
-<audio id="snd-thungracnguyhia"><source src="{% static 'music/racnguyhai.mp3' %}" type="audio/mpeg"></audio>
-<audio id="snd-thungrachtaiche"><source src="{% static 'music/ractaiche.mp3' %}" type="audio/mpeg"></audio>
-<audio id="snd-thungrachuuco"><source src="{% static 'music/rachuuco.m4a' %}" type="audio/mpeg"></audio>
-<audio id="snd-thungrackhac"><source src="{% static 'music/rackhac.mp3' %}" type="audio/mpeg"></audio>
+<audio id="bgMusic" loop preload="none"><source src="{% static 'music/nen.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-giay" preload="none"><source src="{% static 'music/giay.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-lon" preload="none"><source src="{% static 'music/lon.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-chai" preload="none"><source src="{% static 'music/chai.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-vochuoi" preload="none"><source src="{% static 'music/vochuoi.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-rauxakac" preload="none"><source src="{% static 'music/rauxanh.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-tuirac" preload="none"><source src="{% static 'music/tuirac.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-vienpin" preload="none"><source src="{% static 'music/pin.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-kimtiem" preload="none"><source src="{% static 'music/kimtiem.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-caidia" preload="none"><source src="{% static 'music/dia.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-biagiay" preload="none"><source src="{% static 'music/bia giay.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-hopthiec" preload="none"><source src="{% static 'music/hop thiec.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-giaybao" preload="none"><source src="{% static 'music/giay bao.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-hopgiay" preload="none"><source src="{% static 'music/hop giay.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-chailo" preload="none"><source src="{% static 'music/chai lo.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-lythuytinh" preload="none"><source src="{% static 'music/ly thuy tinh.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-rau" preload="none"><source src="{% static 'music/rau.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-ca" preload="none"><source src="{% static 'music/ca.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-votrung" preload="none"><source src="{% static 'music/vo trung.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-la" preload="none"><source src="{% static 'music/la.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-bacaphe" preload="none"><source src="{% static 'music/ba ca phe.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-vodua" preload="none"><source src="{% static 'music/vo dua.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-bamia" preload="none"><source src="{% static 'music/ba mia.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-cachua" preload="none"><source src="{% static 'music/ca chua.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-binhgas" preload="none"><source src="{% static 'music/binh gas.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-thungxop" preload="none"><source src="{% static 'music/thung xop.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-napchai" preload="none"><source src="{% static 'music/nap chai.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-hopxop" preload="none"><source src="{% static 'music/hop xop.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-dochoi" preload="none"><source src="{% static 'music/do choi.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-chaithuytinh" preload="none"><source src="{% static 'music/chai thuy tinh.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-gach" preload="none"><source src="{% static 'music/gach.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-snack" preload="none"><source src="{% static 'music/snack.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-thuoc" preload="none"><source src="{% static 'music/thuoc.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-hoachat" preload="none"><source src="{% static 'music/hoa chat.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-thuocsau" preload="none"><source src="{% static 'music/thuoc sau.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-axit" preload="none"><source src="{% static 'music/axit.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-nhietke" preload="none"><source src="{% static 'music/nhiet ke.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-dienthoai" preload="none"><source src="{% static 'music/dien thoai.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-acquy" preload="none"><source src="{% static 'music/ac quy.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-shoe" preload="none"><source src="{% static 'music/shoe.m4a' %}" type="audio/mp4"></audio>
+<audio id="snd-thungracnguyhia" preload="none"><source src="{% static 'music/racnguyhai.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-thungrachtaiche" preload="none"><source src="{% static 'music/ractaiche.mp3' %}" type="audio/mpeg"></audio>
+<audio id="snd-thungrachuuco" preload="none"><source src="{% static 'music/rachuuco.m4a' %}" type="audio/mpeg"></audio>
+<audio id="snd-thungrackhac" preload="none"><source src="{% static 'music/rackhac.mp3' %}" type="audio/mpeg"></audio>
+
 
 
 
