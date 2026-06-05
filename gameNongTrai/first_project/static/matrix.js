@@ -132,6 +132,31 @@ window.onload = function () {
   const ctx = canvas.getContext("2d");
   const W = canvas.width;
   const H = canvas.height;
+  const trashLayer = document.getElementById("trashLayer");
+
+function getCanvasScale() {
+  const rect = canvas.getBoundingClientRect();
+  return rect.width > 0 ? rect.width / W : 1;
+}
+
+function syncTrashLayerScale() {
+  if (!trashLayer) return;
+
+  const scale = getCanvasScale();
+  trashLayer.style.width = W + "px";
+  trashLayer.style.height = H + "px";
+  trashLayer.style.transform = "scale(" + scale + ")";
+}
+
+function canvasPointToPage(x, y) {
+  const rect = canvas.getBoundingClientRect();
+  const scale = getCanvasScale();
+
+  return {
+    x: rect.left + window.scrollX + x * scale,
+    y: rect.top + window.scrollY + y * scale
+  };
+}
 
   const padding = 28;
   const topArea = 180;
@@ -522,12 +547,53 @@ window.onload = function () {
     drawGrid();
     drawBins();
   }
+ function getTrashMergeKey(cell, colIndex) {
+  if (!cell) return "";
 
-  function renderFromDB(matrix) {
-    const layer = document.getElementById("trashLayer");
-    if (!layer) return;
+  const type =
+    cell.trash_type ||
+    cell.type ||
+    cell.key ||
+    cell.category ||
+    colIndex;
 
-    layer.innerHTML = "";
+  const img = cell.img || "";
+
+  return type + "|" + img;
+}
+
+function mergeTrashMatrix(matrix) {
+  if (!Array.isArray(matrix)) return [];
+
+  const merged = matrix.map(row => Array.isArray(row) ? row.map(cell => cell ? { ...cell } : null) : []);
+  const seen = {};
+
+  for (let r = 0; r < merged.length; r++) {
+    for (let c = 0; c < merged[r].length; c++) {
+      const cell = merged[r][c];
+      if (!cell) continue;
+
+      const key = getTrashMergeKey(cell, c);
+      const count = Number(cell.count || 1);
+
+      if (!seen[key]) {
+        cell.count = count;
+        seen[key] = cell;
+      } else {
+        seen[key].count = Number(seen[key].count || 1) + count;
+        merged[r][c] = null;
+      }
+    }
+  }
+
+  return merged;
+}
+function renderFromDB(matrix) {
+  const layer = trashLayer;
+  if (!layer) return;
+  matrix = mergeTrashMatrix(matrix);
+  syncTrashLayerScale();
+  layer.innerHTML = "";
 
     const cSize = cellSize();
     const gX = gridX();
@@ -729,12 +795,17 @@ window.onload = function () {
     for (let r = 0; r < oldM.length; r++) {
       for (let c = 0; c < oldM[r].length; c++) {
         if (oldM[r][c] && (!newM[r] || !newM[r][c])) {
+          const point = canvasPointToPage(
+             gX + c * cSize + cSize / 2,
+             frameY + r * cSize + cSize / 2
+          );
+
           list.push({
-            r: r,
-            c: c,
-            x: gX + c * cSize + cSize / 2,
-            y: frameY + r * cSize + cSize / 2
-          });
+             r: r,
+             c: c,
+             x: point.x,
+             y: point.y
+           });
         }
       }
     }
@@ -773,17 +844,18 @@ window.onload = function () {
     }
 
     function startWorker() {
+      const rect = canvas.getBoundingClientRect();
       worker.style.display = "block";
       worker.style.left = truck.style.left;
-      worker.style.top = "200px";
-
+      worker.style.top = (rect.top + window.scrollY + 40) + "px";
       moveWorker();
     }
 
     function moveWorker() {
       if (i >= trashList.length) {
+        const rect = canvas.getBoundingClientRect();
         worker.style.left = truck.style.left;
-        worker.style.top = "200px";
+        worker.style.top = (rect.top + window.scrollY + 40) + "px";
 
         setTimeout(() => {
           currentMatrix = newMatrix;
@@ -927,16 +999,29 @@ window.onload = function () {
     currentLanguage = getMatrixLanguage();
     applyLanguageUI();
   });
+window.addEventListener("appLanguageChanged", function () {
+  currentLanguage = getMatrixLanguage();
+  applyLanguageUI();
+});
 
-  setInterval(function () {
-    const newLanguage = getMatrixLanguage();
+window.addEventListener("storage", function (event) {
+  if (event.key === "appLanguage") {
+    currentLanguage = getMatrixLanguage();
+    applyLanguageUI();
+  }
+});
 
-    if (newLanguage !== currentLanguage) {
-      currentLanguage = newLanguage;
-      applyLanguageUI();
-    }
-  }, 500);
-
+  function rerenderResponsiveMatrix() {
+  syncTrashLayerScale();
+  currentMatrix = mergeTrashMatrix(currentMatrix);
+  redraw();
+  renderFromDB(currentMatrix);
+  }
+  window.addEventListener("resize", rerenderResponsiveMatrix);
+  window.addEventListener("orientationchange", function () {
+    setTimeout(rerenderResponsiveMatrix, 250);
+  });
+  syncTrashLayerScale();
   renderTrucks();
   renderTruckOptions();
   redraw();
@@ -956,7 +1041,7 @@ window.onload = function () {
         coinCounter.innerHTML = coins + " 💰";
       }
 
-      currentMatrix = trashData.matrix || [];
+      currentMatrix = mergeTrashMatrix(trashData.matrix || []);
       renderFromDB(currentMatrix);
       applyLanguageUI();
     })
@@ -1005,7 +1090,7 @@ window.onload = function () {
           coins = data.coin;
           lastAddedCoin = data.added;
 
-          const newMatrix = data.matrix || [];
+          const newMatrix = mergeTrashMatrix(data.matrix || []);
           const oldMatrix = JSON.parse(JSON.stringify(currentMatrix));
 
           runTruckCollect(trashType, oldMatrix, newMatrix);
@@ -1016,3 +1101,4 @@ window.onload = function () {
     };
   }
 };
+

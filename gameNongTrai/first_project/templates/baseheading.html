@@ -12,6 +12,7 @@
 
   <!-- CSS riêng của từng trang -->
   {% block extra_css %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'responsive.css' %}">
 </head>
 
 <body class="d-flex flex-column min-vh-100">
@@ -31,24 +32,7 @@
           </a>
 
           <a class="nav-link" href="{% url 'about' %}">Giới thiệu</a>
-          <a class="nav-link" href="{% url 'duAn' %}">Dự án</a>
-          <a class="nav-link" href="{% url 'contact' %}">Liên hệ</a>
-
-          {% if request.user.is_authenticated %}
-            {% if request.user.userprofile.is_local_admin and request.user.userprofile.admin_approved %}
-              <a class="nav-link text-danger fw-bold" href="{% url 'trash_config:local_dashboard' %}">
-                Trang quản trị
-              </a>
-            {% endif %}
-          {% endif %}
-
-          {% if request.user.is_authenticated and request.user.is_superuser %}
-            <a class="nav-link text-dark fw-bold" href="/admin/">
-              Admin hệ thống
-            </a>
-          {% endif %}
-
-          <!-- NÚT LANGUAGES -->
+                <!-- NÚT LANGUAGES -->
           <div class="nav-item dropdown">
             <button class="nav-link btn btn-link dropdown-toggle" type="button"
                     id="languageDropdown"
@@ -71,6 +55,23 @@
             </ul>
           </div>
           <!-- HẾT NÚT LANGUAGES -->
+          <a class="nav-link" href="{% url 'duAn' %}">Dự án</a>
+          <a class="nav-link" href="{% url 'contact' %}">Liên hệ</a>
+          {% if request.user.is_authenticated %}
+            {% if request.user.userprofile.is_local_admin and request.user.userprofile.admin_approved %}
+              <a class="nav-link text-danger fw-bold" href="{% url 'trash_config:local_dashboard' %}">
+                Trang quản trị
+              </a>
+            {% endif %}
+          {% endif %}
+
+          {% if request.user.is_authenticated and request.user.is_superuser %}
+            <a class="nav-link text-dark fw-bold" href="/admin/">
+              Admin hệ thống
+            </a>
+          {% endif %}
+
+
 
         </div>
       </div>
@@ -128,3 +129,4 @@
   {% block extra_js %}{% endblock %}
 </body>
 </html>
+

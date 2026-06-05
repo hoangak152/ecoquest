@@ -248,3 +248,4 @@ class FormUtils {
     const passwordInput = document.getElementById("password");
     const toggleButton = document.getElementById("passwordToggle");
     FormUtils.setupPasswordToggle(passwordInput, toggleButton);});
+

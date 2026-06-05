@@ -32,6 +32,48 @@
         <a href="{% url 'trash_config:local_game_config' %}" class="btn btn-info">
             Cấu hình thùng và phân loại rác
         </a>
+        <div class="card border-success shadow-sm my-4">
+    <div class="card-body">
+        <h4 class="text-success fw-bold">🏆 Bảng xếp hạng trải nghiệm</h4>
+
+        <p class="text-muted mb-3">
+            Dùng khi đến trường/lớp mới. Admin bấm reset để tạo vòng BXH mới,
+            các bé bắt đầu tính điểm lại từ đầu.
+        </p>
+
+        <form method="post"
+              action="{% url 'trash_config:reset_leaderboard' %}"
+              onsubmit="return confirm('Reset BXH và tạo vòng chơi mới?');">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Tên vòng chơi</label>
+                <input type="text"
+                       name="title"
+                       class="form-control"
+                       placeholder="Ví dụ: Trường Tiểu học A - Lớp 3A">
+            </div>
+
+            <label class="form-check mb-3">
+                <input class="form-check-input"
+                       type="checkbox"
+                       name="reset_player_data"
+                       value="1">
+                <span class="form-check-label">
+                    Reset luôn xu, level và kho rác của người chơi trong địa phương này
+                </span>
+            </label>
+
+            <button type="submit" class="btn btn-danger">
+                Reset BXH cho buổi chơi mới
+            </button>
+
+            <a href="{% url 'leaderboard' %}" class="btn btn-success">
+                Xem BXH
+            </a>
+        </form>
+    </div>
+</div>
     </div>
 
     <h3>Danh sách thùng rác đã chọn</h3>
@@ -126,3 +168,4 @@
     </table>
 </div>
 {% endblock %}
+

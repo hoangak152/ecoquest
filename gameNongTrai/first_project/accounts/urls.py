@@ -12,5 +12,6 @@ urlpatterns = [
     path("collect-trash/", views.collect_trash),
     path("set-level/", views.set_level, name="set_level"),
     path("trash-config/", views.trash_config_api, name="trash_config_api"),
-
+    path("forgot-password/", views.forgot_password_code_view, name="forgot_password"),
+    path("verify-reset-code/", views.verify_reset_code_view, name="verify_reset_code"),
 ]

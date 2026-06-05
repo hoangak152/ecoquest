@@ -70,11 +70,142 @@
     border-radius:20px;
     letter-spacing:1px;
 }
+/* ===== BẢNG XẾP HẠNG TRONG GAME ===== */
+
+#leaderboardModal {
+    display: none !important;
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    align-items: center;
+    justify-content: center;
+    padding: 22px;
+    background: rgba(0, 0, 0, 0.68);
+}
+
+#leaderboardModal.is-open {
+    display: flex !important;
+}
+
+.leaderboard-box {
+    width: min(520px, 92vw);
+    max-height: min(640px, 86vh);
+    overflow: auto;
+    position: relative;
+    padding: 28px 28px 24px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,245,205,0.96));
+    color: #222;
+    box-shadow: 0 18px 45px rgba(0,0,0,0.45);
+    text-align: center;
+}
+
+.leaderboard-close {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    width: 42px;
+    height: 42px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.12);
+    color: #111;
+    font-size: 30px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.leaderboard-box h2 {
+    margin: 0;
+    color: #c47a00;
+    font-size: 34px;
+    font-weight: 900;
+}
+
+.leaderboard-sub {
+    margin: 6px 0 18px;
+    color: #555;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.leaderboard-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.leaderboard-row {
+    display: grid;
+    grid-template-columns: 54px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.82);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    font-weight: 700;
+}
+
+.leaderboard-row.me {
+    outline: 3px solid #ffce38;
+    background: #fff7cc;
+}
+
+.leaderboard-rank {
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #ffd54f;
+    color: #4a3200;
+    font-weight: 900;
+}
+
+.leaderboard-name {
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.leaderboard-coin {
+    color: #8a5b00;
+    white-space: nowrap;
+}
+
+.leaderboard-empty {
+    padding: 18px;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.8);
+    font-weight: 700;
+}
+
+.leaderboard-back {
+    margin-top: 18px;
+    padding: 12px 28px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #56ab2f, #a8e063);
+    color: white;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 5px 16px rgba(0,0,0,0.25);
+}
 </style>
 {% endblock %}
 
 {% block body_block %}
+<script>
+document.body.classList.add("game-page");
+</script>
 
+<div id="rotateHint">
+     Xoay ngang màn hình để chơi dễ hơn
+</div>
 <div id="levelBadge">🌾 Level 1</div>
 
 <div id="levelIntroScreen">
@@ -93,7 +224,9 @@
     <a href="{% url 'cuaHang' %}" class="toolbar-btn" title="Cửa hàng">
         <i class="bi bi-bag-plus-fill"></i>
     </a>
-
+    <button id="leaderboardBtn" type="button" class="toolbar-btn" title="Bảng xếp hạng" onclick="openLeaderboardModal()">
+    <i class="bi bi-trophy-fill"></i>
+    </button>
     <button id="musicBtn" type="button" class="toolbar-btn music-btn" title="Âm thanh">
         🔊
     </button>
@@ -152,7 +285,7 @@
             </div>
         </div>
 
-        <img src="{% static 'gif/butterfly.gif' %}" class="animal fly-gif">
+        <img src="{% static 'gif/butterfly.webp' %}" class="animal fly-gif">
         <img src="{% static 'gif/butterflyo.gif' %}" class="animal flyo-gif">
         <img src="{% static 'img/dogs.png' %}" class="animal dog" onclick="dogClick(this)">
     </div>
@@ -165,8 +298,33 @@
     <div class="lv-sub" id="lvSub">Bạn muốn tiếp tục không?</div>
     <button class="lv-btn" id="lvActionBtn" onclick="showMap()">Về bản đồ</button>
 </div>
+<div id="leaderboardModal" aria-hidden="true" onclick="closeLeaderboardModal(event)">
+    <div class="leaderboard-box" onclick="event.stopPropagation()">
+        <button type="button" class="leaderboard-close" aria-label="Đóng" onclick="closeLeaderboardModal()">×</button>
 
-<audio id="bgMusic" loop preload="none"><source src="{% static 'music/nen.mp3' %}" type="audio/mpeg"></audio>
+        <h2 id="leaderboardTitle">🏆 Bảng xếp hạng</h2>
+        <div class="leaderboard-sub" id="leaderboardSub">
+    Top phân loại đúng - {{ leaderboard_scope }}
+</div>
+
+<div class="leaderboard-list" id="leaderboardList">
+            {% for item in leaderboard %}
+                <div class="leaderboard-row {% if item.user_id == request.user.id %}me{% endif %}">
+                    <span class="leaderboard-rank">{{ forloop.counter }}</span>
+                    <span class="leaderboard-name">{{ item.user.username }}</span>
+                   <span class="leaderboard-coin">{{ item.classified_count }} 🗑️</span>
+                </div>
+            {% empty %}
+                <div class="leaderboard-empty" id="leaderboardEmpty">Chưa có dữ liệu</div>
+            {% endfor %}
+        </div>
+
+        <button type="button" class="leaderboard-back" id="leaderboardBackBtn" onclick="closeLeaderboardModal()">
+            Quay lại game
+        </button>
+    </div>
+</div>
+<audio id="bgMusic" loop preload="none"><source src="{% static 'music/nen.small.mp3' %}" type="audio/mpeg"></audio>
 <audio id="snd-giay" preload="none"><source src="{% static 'music/giay.mp3' %}" type="audio/mpeg"></audio>
 <audio id="snd-lon" preload="none"><source src="{% static 'music/lon.mp3' %}" type="audio/mpeg"></audio>
 <audio id="snd-chai" preload="none"><source src="{% static 'music/chai.mp3' %}" type="audio/mpeg"></audio>
@@ -222,15 +380,25 @@
 <script>
 const START_LEVEL = {{ level|default:0 }};
 const USER_ID = {{ request.user.id }};
+const LEADERBOARD_URL = "{% url 'leaderboard_data' %}";
 </script>
 
 <script src="{% static 'main.js' %}"></script>
 <script src="{% static 'tree.js' %}"></script>
 
 <script>
+
+function updateNavHeight() {
+    const nav = document.querySelector(".main-navbar, .navbar");
+    const navH = nav ? nav.getBoundingClientRect().height : 56;
+    document.documentElement.style.setProperty("--nav-h", navH + "px");
+}
+
 function resizeGameStage() {
-    const viewport = document.getElementById('gameViewport');
-    const stage = document.getElementById('gameStage');
+    updateNavHeight();
+
+    const viewport = document.getElementById("gameViewport");
+    const stage = document.getElementById("gameStage");
 
     if (!viewport || !stage) return;
 
@@ -239,6 +407,7 @@ function resizeGameStage() {
 
     const vw = viewport.clientWidth;
     const vh = viewport.clientHeight;
+
     if (vw <= 0 || vh <= 0) return;
 
     const scale = Math.min(vw / DESIGN_W, vh / DESIGN_H);
@@ -249,17 +418,137 @@ function resizeGameStage() {
 function scheduleResizeGameStage() {
     requestAnimationFrame(() => {
         resizeGameStage();
-        setTimeout(resizeGameStage, 50);
+        setTimeout(resizeGameStage, 80);
         setTimeout(resizeGameStage, 300);
     });
 }
 
-window.addEventListener('load', scheduleResizeGameStage);
-window.addEventListener('resize', scheduleResizeGameStage);
-document.addEventListener('DOMContentLoaded', scheduleResizeGameStage);
+window.addEventListener("load", scheduleResizeGameStage);
+window.addEventListener("resize", scheduleResizeGameStage);
+window.addEventListener("orientationchange", scheduleResizeGameStage);
+document.addEventListener("DOMContentLoaded", scheduleResizeGameStage);
+
+if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", scheduleResizeGameStage);
+}
+
+document.addEventListener("shown.bs.collapse", scheduleResizeGameStage);
+document.addEventListener("hidden.bs.collapse", scheduleResizeGameStage);
 </script>
 
 <script>
+function escapeHtml(value) {
+    return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
+function renderLeaderboard(data) {
+    const subEl = document.getElementById("leaderboardSub");
+    const listEl = document.getElementById("leaderboardList");
+
+    if (!listEl) return;
+
+    if (subEl) {
+        subEl.textContent = "Top phân loại đúng - " + (data.scope || "Bảng xếp hạng");
+    }
+
+    const items = data.items || [];
+
+    if (items.length === 0) {
+        listEl.innerHTML = `<div class="leaderboard-empty">Chưa có dữ liệu</div>`;
+        return;
+    }
+
+    listEl.innerHTML = items.map(item => {
+        const meClass = item.is_me ? " me" : "";
+
+        return `
+            <div class="leaderboard-row${meClass}">
+                <span class="leaderboard-rank">${item.rank}</span>
+                <span class="leaderboard-name">${escapeHtml(item.username)}</span>
+                <span class="leaderboard-coin">${item.classified_count} 🗑️</span>
+            </div>
+        `;
+    }).join("");
+}
+
+async function loadLeaderboard() {
+    const listEl = document.getElementById("leaderboardList");
+
+    if (listEl) {
+        listEl.innerHTML = `<div class="leaderboard-empty">Đang cập nhật...</div>`;
+    }
+    if (typeof window.waitForPendingScoreUpdates === "function") {
+    await window.waitForPendingScoreUpdates();
+}
+    const response = await fetch(LEADERBOARD_URL, {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: {
+            "X-Requested-With": "XMLHttpRequest"
+        }
+    });
+
+    if (!response.ok) {
+        throw new Error("Không lấy được bảng xếp hạng");
+    }
+
+    const data = await response.json();
+    renderLeaderboard(data);
+}
+
+async function openLeaderboardModal() {
+    const modal = document.getElementById("leaderboardModal");
+
+    if (!modal) return;
+
+    modal.classList.add("is-open");
+    modal.setAttribute("aria-hidden", "false");
+
+    try {
+        await loadLeaderboard();
+    } catch (error) {
+        console.error(error);
+
+        const listEl = document.getElementById("leaderboardList");
+
+        if (listEl) {
+            listEl.innerHTML = `<div class="leaderboard-empty">Không cập nhật được bảng xếp hạng</div>`;
+        }
+    }
+}
+
+
+function closeLeaderboardModal(event) {
+    if (event && event.target !== event.currentTarget) return;
+
+    const modal = document.getElementById("leaderboardModal");
+
+    if (!modal) return;
+
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
+}
+
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+        closeLeaderboardModal();
+    }
+});
+
+document.addEventListener("DOMContentLoaded", function () {
+    const modal = document.getElementById("leaderboardModal");
+
+    if (modal) {
+        modal.classList.remove("is-open");
+        modal.setAttribute("aria-hidden", "true");
+    }
+});
 function normalizeGameLanguage(value) {
     const lang = String(value || "").toLowerCase();
 
@@ -581,9 +870,89 @@ const LEVEL_INTRO_IMAGES = [
 let CURRENT_AUDIO = null;
 let CURRENT_IP_CONFIG = null;
 
+const EN_SOUND_URLS = {
+    // Level 1
+    rau: "{% static 'music/en/vegetable.mp3' %}",
+    cachua: "{% static 'music/en/tomato.mp3' %}",
+    giaybao: "{% static 'music/en/newspaper.mp3' %}",
+    lon: "{% static 'music/en/metal_box.mp3' %}",
+    tuirac: "{% static 'music/en/trash_bag.mp3' %}",
+    vienpin: "{% static 'music/en/battery.mp3' %}",
+    thuocsau: "{% static 'music/en/Pesticide.mp3' %}",
+    thuoc: "{% static 'music/en/Medicine.mp3' %}",
+    snack: "{% static 'music/en/Snack.mp3' %}",
+
+    // Level 2
+    la: "{% static 'music/en/leaf.mp3' %}",
+    vodua: "{% static 'music/en/watermelon_peel.mp3' %}",
+    chai: "{% static 'music/en/bottle.mp3' %}",
+    biagiay: "{% static 'music/en/cardboard.mp3' %}",
+    hopgiay: "{% static 'music/en/paper_box.mp3' %}",
+    nhietke: "{% static 'music/en/Thermometer.mp3' %}",
+    acquy: "{% static 'music/en/storage_battery.mp3' %}",
+    dochoi: "{% static 'music/en/Toy.mp3' %}",
+    napchai: "{% static 'music/en/bottle_cap.mp3' %}",
+
+    // Level 3
+    bamia: "{% static 'music/en/sugarcane_bagasse.mp3' %}",
+    bacaphe: "{% static 'music/en/coffee_grounds.mp3' %}",
+    chailo: "{% static 'music/en/Glass_jar.mp3' %}",
+    lythuytinh: "{% static 'music/en/glass_cup.mp3' %}",
+    axit: "{% static 'music/en/Acid.mp3' %}",
+    binhgas: "{% static 'music/en/gas_cylinder.mp3' %}",
+    dienthoai: "{% static 'music/en/Phone.mp3' %}",
+    shoe: "{% static 'music/en/shoe.mp3' %}",
+    gach: "{% static 'music/en/Brick.mp3' %}",
+
+    // Level 4
+    ca: "{% static 'music/en/fish.mp3' %}",
+    hopthiec: "{% static 'music/en/metal_box.mp3' %}",
+    kimtiem: "{% static 'music/en/syringe_needle.mp3' %}",
+    caidia: "{% static 'music/en/plate.mp3' %}",
+
+    // Thùng rác mặc định
+    thungracnguyhia: "{% static 'music/en/Hazardous_waste_bin.mp3' %}",
+    thungrachtaiche: "{% static 'music/en/this_is_Recyclables_bin.mp3' %}",
+    thungrachuuco: "{% static 'music/en/this_is_Organic_waste__bin.mp3' %}",
+    thungrackhac: "{% static 'music/en/this_is_general_waste_bin.mp3' %}",
+
+    // Âm đúng / khen
+    correct: "{% static 'music/en/Correct.mp3' %}",
+    excellent: "{% static 'music/en/Excellent.mp3' %}",
+    perfect: "{% static 'music/en/Perfect.mp3' %}",
+    great_job: "{% static 'music/en/Great_job.mp3' %}",
+    outstanding: "{% static 'music/en/Outstanding.mp3' %}",
+    awesome: "{% static 'music/en/Awesome.mp3' %}",
+    exactly: "{% static 'music/en/Exactly.mp3' %}",
+    keep_it_up: "{% static 'music/en/Keep_it_up.mp3' %}"
+};
 function getCurrentAudioLanguage() {
-    return getGameLanguage();
+    const values = [
+        typeof window.getAppLanguage === "function" ? window.getAppLanguage() : "",
+        localStorage.getItem("appLanguage"),
+        localStorage.getItem("language"),
+        localStorage.getItem("lang"),
+        localStorage.getItem("selectedLanguage"),
+        document.documentElement.lang
+    ];
+
+    const raw = values
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+    if (
+        raw.includes("en") ||
+        raw.includes("english") ||
+        raw.includes("tiếng anh") ||
+        raw.includes("tieng anh")
+    ) {
+        return "en";
+    }
+
+    return "vi";
 }
+
 
 function stopCurrentAudio() {
     if (!CURRENT_AUDIO) return;
@@ -592,43 +961,105 @@ function stopCurrentAudio() {
     CURRENT_AUDIO.currentTime = 0;
 }
 
-function playAudioUrl(url) {
-    if (!url) return;
+
+function playAudioUrl(url, fallback = null) {
+    if (!url) {
+        if (typeof fallback === "function") {
+            fallback();
+        }
+
+        return;
+    }
 
     try {
         stopCurrentAudio();
 
-        CURRENT_AUDIO = new Audio(url);
-        CURRENT_AUDIO.play().catch(() => {});
+        const audio = new Audio(url);
+        CURRENT_AUDIO = audio;
+
+        audio.currentTime = 0;
+        audio.volume = 1;
+
+        audio.addEventListener("error", function () {
+            console.warn("File audio không tồn tại hoặc lỗi:", url);
+
+            if (typeof fallback === "function") {
+                fallback();
+            }
+        }, { once: true });
+
+        audio.play().catch(error => {
+            console.warn("Không phát được audio:", url, error);
+
+            if (typeof fallback === "function") {
+                fallback();
+            }
+        });
     } catch (error) {
-        console.warn("Không phát được audio:", error);
+        console.warn("Lỗi phát audio:", error);
+
+        if (typeof fallback === "function") {
+            fallback();
+        }
     }
 }
 
-function playTrashSound(key) {
-    if (!key) return;
 
-    if (getCurrentAudioLanguage() === "en") {
+function playBuiltinVietnameseSound(key) {
+    const audioId = "snd-" + key;
+    const a = document.getElementById(audioId);
+
+    if (!a) {
+        console.warn("Không tìm thấy audio tiếng Việt:", audioId);
         return;
     }
-
-    const a = document.getElementById("snd-" + key);
-
-    if (!a) return;
 
     stopCurrentAudio();
 
     CURRENT_AUDIO = a;
+    a.pause();
     a.currentTime = 0;
-    a.play().catch(() => {});
+    a.volume = 1;
+
+    a.play().catch(error => {
+        console.warn("Không phát được audio tiếng Việt:", key, error);
+    });
 }
+
+
+function playTrashSound(key) {
+    if (!key) return;
+
+    const lang = getCurrentAudioLanguage();
+    const englishUrl = EN_SOUND_URLS[key];
+
+    console.log("PLAY TRASH SOUND:", {
+        key: key,
+        lang: lang,
+        englishUrl: englishUrl
+    });
+
+    if (lang === "en" && englishUrl) {
+        playAudioUrl(englishUrl, function () {
+            playBuiltinVietnameseSound(key);
+        });
+
+        return;
+    }
+
+    playBuiltinVietnameseSound(key);
+}
+
 
 function getLanguageAudioUrl(audioVi, audioEn) {
-    return getCurrentAudioLanguage() === "en"
-        ? (audioEn || "")
-        : (audioVi || "");
-}
+    const lang = getCurrentAudioLanguage();
 
+    if (lang === "en") {
+        return audioEn || audioVi || "";
+    }
+
+    return audioVi || audioEn || "";
+}
 async function fetchIpGameConfig(levelIndex) {
     const apiLevel = levelIndex + 1;
 
@@ -655,12 +1086,17 @@ async function fetchIpGameConfig(levelIndex) {
 }
 
 function applyBg(url) {
-    document.body.style.backgroundImage = `url('${url}')`;
-    document.body.style.backgroundSize = 'cover';
-    document.body.style.backgroundPosition = 'center';
-    document.body.style.backgroundAttachment = 'fixed';
-}
+    const stage = document.getElementById("gameStage");
 
+    if (!stage) return;
+
+    stage.style.backgroundImage = `url('${url}')`;
+    stage.style.backgroundSize = "100% 100%";
+    stage.style.backgroundPosition = "center center";
+    stage.style.backgroundRepeat = "no-repeat";
+
+    document.body.style.backgroundImage = "none";
+}
 const DEFAULT_BINS_HTML = document.querySelector(".right")
     ? document.querySelector(".right").innerHTML
     : "";
@@ -703,22 +1139,81 @@ function renderDynamicBins(bins) {
         binContainer.appendChild(div);
     });
 }
+let fixedTrashDragGhost = null;
+
+function getTrashSizeValue() {
+    return getComputedStyle(document.documentElement)
+        .getPropertyValue("--trash-size")
+        .trim() || "72px";
+}
+
+function getTrashSizeNumber() {
+    return parseFloat(getTrashSizeValue()) || 72;
+}
+
+function removeFixedTrashDragGhost() {
+    if (fixedTrashDragGhost) {
+        fixedTrashDragGhost.remove();
+        fixedTrashDragGhost = null;
+    }
+
+    document.querySelectorAll(".trash-drag-ghost").forEach(el => el.remove());
+}
+
+function setFixedTrashDragImage(e, img) {
+    if (!e.dataTransfer || !img) return;
+
+    removeFixedTrashDragGhost();
+
+    const sizeValue = getTrashSizeValue();
+    const sizeNumber = getTrashSizeNumber();
+
+    const ghost = document.createElement("img");
+    ghost.src = img.src;
+    ghost.className = "trash-drag-ghost";
+
+    ghost.style.setProperty("width", sizeValue, "important");
+    ghost.style.setProperty("height", sizeValue, "important");
+    ghost.style.setProperty("min-width", sizeValue, "important");
+    ghost.style.setProperty("min-height", sizeValue, "important");
+    ghost.style.setProperty("max-width", sizeValue, "important");
+    ghost.style.setProperty("max-height", sizeValue, "important");
+    ghost.style.setProperty("object-fit", "contain", "important");
+    ghost.style.setProperty("object-position", "center", "important");
+    ghost.style.setProperty("position", "fixed", "important");
+    ghost.style.setProperty("top", "-1000px", "important");
+    ghost.style.setProperty("left", "-1000px", "important");
+    ghost.style.setProperty("pointer-events", "none", "important");
+
+    document.body.appendChild(ghost);
+    fixedTrashDragGhost = ghost;
+
+    e.dataTransfer.setDragImage(ghost, sizeNumber / 2, sizeNumber / 2);
+}
+
+function clearFixedTrashDragImage(img) {
+    if (img) {
+        img.classList.remove("dragging");
+    }
+
+    removeFixedTrashDragGhost();
+}
 
 function renderTrash(lv) {
     const items = LEVELS[lv].trash;
 
-    ['luong1', 'luong2', 'luong3'].forEach(id => {
+    ["luong1", "luong2", "luong3"].forEach(id => {
         const el = document.getElementById(id);
 
         if (el) {
-            el.innerHTML = '';
+            el.innerHTML = "";
         }
     });
 
     const containers = [
-        document.getElementById('luong1'),
-        document.getElementById('luong2'),
-        document.getElementById('luong3'),
+        document.getElementById("luong1"),
+        document.getElementById("luong2"),
+        document.getElementById("luong3"),
     ];
 
     [items.slice(0, 3), items.slice(3, 6), items.slice(6, 9)].forEach((group, gi) => {
@@ -727,37 +1222,72 @@ function renderTrash(lv) {
         if (!container) return;
 
         group.forEach(item => {
-            const img = document.createElement('img');
+            const img = document.createElement("img");
+            const sizeValue = getTrashSizeValue();
 
             img.src = item.src;
             img.id = item.id;
-            img.className = 'trash';
+            img.className = "trash";
             img.draggable = true;
+
             img.dataset.type = item.type;
             img.dataset.audioVi = item.audio_vi || "";
             img.dataset.audioEn = item.audio_en || "";
 
-            img.style.width = '100px';
-            img.style.height = 'auto';
-            img.style.cursor = 'grab';
+            img.style.setProperty("width", sizeValue, "important");
+            img.style.setProperty("height", sizeValue, "important");
+            img.style.setProperty("min-width", sizeValue, "important");
+            img.style.setProperty("min-height", sizeValue, "important");
+            img.style.setProperty("max-width", sizeValue, "important");
+            img.style.setProperty("max-height", sizeValue, "important");
+            img.style.setProperty("object-fit", "contain", "important");
+            img.style.setProperty("object-position", "center", "important");
+            img.style.cursor = "grab";
 
-            img.onmousedown = () => {
+            img.onpointerdown = () => {
                 const audioUrl = getLanguageAudioUrl(item.audio_vi, item.audio_en);
 
+                console.log("CLICK DEFAULT TRASH:", {
+                    snd: item.snd,
+                    lang: getCurrentAudioLanguage(),
+                    audio_vi: item.audio_vi,
+                    audio_en: item.audio_en,
+                    audioUrl: audioUrl
+                });
+
                 if (audioUrl) {
-                    playAudioUrl(audioUrl);
+                    playAudioUrl(audioUrl, function () {
+                        if (item.snd) {
+                            playTrashSound(item.snd);
+                        }
+                    });
                 } else if (item.snd) {
                     playTrashSound(item.snd);
                 }
             };
 
-            img.ondragstart = e => dragStart(e);
+            img.addEventListener("dragstart", function (e) {
+                img.classList.add("dragging");
+
+                e.dataTransfer.setData("id", img.id);
+                e.dataTransfer.setData("type", img.dataset.type || "");
+                e.dataTransfer.effectAllowed = "move";
+
+                setFixedTrashDragImage(e, img);
+            });
+
+            img.addEventListener("dragend", function () {
+                clearFixedTrashDragImage(img);
+            });
+
+            if (typeof enableTouchTrashDrag === "function") {
+                enableTouchTrashDrag(img);
+            }
 
             container.appendChild(img);
         });
     });
 }
-
 function rebindBins() {
     const binSnd = {
         hazard: 'thungracnguyhia',
@@ -778,18 +1308,31 @@ function rebindBins() {
 
         div.ondrop = e => dropHandler(e, div);
 
-        div.onmousedown = () => {
-            const audioUrl = getLanguageAudioUrl(
-                div.dataset.audioVi,
-                div.dataset.audioEn
-            );
+        div.onpointerdown = () => {
+    const key = binSnd[div.dataset.accept];
 
-            if (audioUrl) {
-                playAudioUrl(audioUrl);
-            } else {
-                playTrashSound(binSnd[div.dataset.accept]);
-            }
-        };
+    const audioUrl = getLanguageAudioUrl(
+        div.dataset.audioVi,
+        div.dataset.audioEn
+    );
+
+    console.log("CLICK DEFAULT BIN:", {
+        accept: div.dataset.accept,
+        key: key,
+        lang: getCurrentAudioLanguage(),
+        audio_vi: div.dataset.audioVi,
+        audio_en: div.dataset.audioEn,
+        audioUrl: audioUrl
+    });
+
+    if (audioUrl) {
+        playAudioUrl(audioUrl, function () {
+            playTrashSound(key);
+        });
+    } else {
+        playTrashSound(key);
+    }
+};
     });
 }
 
@@ -832,6 +1375,7 @@ async function loadLevel(lv) {
     if (typeof renderGridFromStorage === 'function') {
         renderGridFromStorage();
     }
+    scheduleResizeGameStage();
 }
 
 async function goNextLevel() {
@@ -945,33 +1489,21 @@ window.addEventListener("storage", function () {
     lastGameLanguage = getGameLanguage();
     applyGameLanguage();
 });
-
-setInterval(function () {
-    const currentLanguage = getGameLanguage();
-
-    if (currentLanguage !== lastGameLanguage) {
-        lastGameLanguage = currentLanguage;
-        applyGameLanguage();
-    }
-}, 500);
-
 document.addEventListener("DOMContentLoaded", async function () {
     applyGameLanguage();
-
-    await loadLevel(START_LEVEL);
 
     const viewport = document.getElementById('gameViewport');
 
     if (viewport) {
         viewport.style.display = 'block';
-
-        // Quan trọng: sau khi hiện gameViewport thì phải resize lại.
         scheduleResizeGameStage();
     }
 
+    await loadLevel(START_LEVEL);
+
+    scheduleResizeGameStage();
     applyGameLanguage();
 });
-
 function showMap() {
     window.location.href = "/map/";
 }
@@ -989,3 +1521,4 @@ function showDecor() {
 }
 </script>
 {% endblock %}
+

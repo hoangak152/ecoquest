@@ -1,4 +1,5 @@
 const STORAGE_KEY = `trashGrid_user_${USER_ID}`;
+window.TRASH_SIZE = 60;
 function normalizeMainLanguage(value) {
     const lang = String(value || "").toLowerCase();
 
@@ -151,7 +152,25 @@ function getComboPraiseInfo(combo) {
     return getRandomPraiseInfo();
 }
 let coins = 0;
+let pendingScoreUpdates = [];
 
+function trackScoreUpdate(promise) {
+    pendingScoreUpdates.push(promise);
+
+    promise.finally(() => {
+        pendingScoreUpdates = pendingScoreUpdates.filter(item => item !== promise);
+    });
+
+    return promise;
+}
+
+window.waitForPendingScoreUpdates = async function() {
+    const pending = pendingScoreUpdates.slice();
+
+    if (pending.length > 0) {
+        await Promise.allSettled(pending);
+    }
+};
 function updateCoinDisplay() {
     const coinCounter = document.getElementById("coinCounter");
     if (coinCounter) coinCounter.textContent = (coins ?? 0) + " 💰";
@@ -170,17 +189,33 @@ function safeRemoveStorage(key) {
     catch(e) {}
 }
 
-// ============================================================
+// =========================================================
 //  DRAG START — global để level system dùng được
 // ============================================================
 function dragStart(e) {
-    e.dataTransfer.setData('id',   e.target.id);
-    e.dataTransfer.setData('type', e.target.dataset.type);
-    const img = new Image();
-    img.src    = e.target.src;
-    img.width  = 40;
-    img.height = 40;
-    setTimeout(() => { e.dataTransfer.setDragImage(img, 20, 20); }, 0);
+    const target = e.target;
+    const size = window.TRASH_SIZE || 60;
+
+    e.dataTransfer.setData('id', target.id);
+    e.dataTransfer.setData('type', target.dataset.type);
+
+    const dragImg = target.cloneNode(true);
+    const rect = target.getBoundingClientRect();
+    const dragW = rect.width || size;
+    const dragH = rect.height || size;
+
+    dragImg.style.width = dragW + 'px';
+    dragImg.style.height = dragH + 'px';
+    dragImg.style.objectFit = 'contain';
+    dragImg.style.position = 'fixed';
+    dragImg.style.left = '-9999px';
+    dragImg.style.top = '-9999px';
+    dragImg.style.pointerEvents = 'none';
+
+    document.body.appendChild(dragImg);
+    e.dataTransfer.setDragImage(dragImg, dragW / 2, dragH / 2);
+
+    setTimeout(() => dragImg.remove(), 0);
 }
 
 function allowDrop(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
@@ -224,6 +259,119 @@ function showToast(message, type = "error", time = null) {
 // ============================================================
 //  DROP HANDLER — global để level system dùng được
 // ============================================================
+function getBinAtPoint(x, y) {
+    const el = document.elementFromPoint(x, y);
+    return el ? el.closest(".graphic") : null;
+}
+
+function makeTouchDropEvent(img) {
+    return {
+        preventDefault() {},
+        dataTransfer: {
+            getData(key) {
+                if (key === "id") return img.id;
+                if (key === "type") return img.dataset.type;
+                return "";
+            }
+        }
+    };
+}
+
+function clearDragOverBins() {
+    document.querySelectorAll(".graphic.drag-over").forEach(bin => {
+        bin.classList.remove("drag-over");
+    });
+}
+
+function enableTouchTrashDrag(img) {
+    let clone = null;
+    let dragging = false;
+
+    function isTouchLike(e) {
+        return e.pointerType === "touch" || e.pointerType === "pen";
+    }
+
+    function moveClone(e) {
+        if (!clone) return;
+
+        clone.style.left = e.clientX + "px";
+        clone.style.top = e.clientY + "px";
+
+        clearDragOverBins();
+
+        const bin = getBinAtPoint(e.clientX, e.clientY);
+        if (bin) {
+            bin.classList.add("drag-over");
+        }
+    }
+
+    img.addEventListener("pointerdown", function (e) {
+        /*
+           Desktop dùng HTML5 drag/drop.
+           Mobile/tablet mới dùng pointer drag.
+        */
+        if (!isTouchLike(e)) return;
+        if (img.style.visibility === "hidden") return;
+
+        e.preventDefault();
+
+        dragging = true;
+
+        try {
+            img.setPointerCapture(e.pointerId);
+        } catch (_) {}
+
+        if (typeof img.onmousedown === "function") {
+            img.onmousedown(e);
+        }
+
+        const rect = img.getBoundingClientRect();
+
+        clone = img.cloneNode(true);
+        clone.removeAttribute("id");
+        clone.className = "trash drag-clone";
+        clone.style.width = rect.width + "px";
+        clone.style.height = "auto";
+
+        document.body.appendChild(clone);
+
+        img.style.opacity = "0.45";
+        moveClone(e);
+    }, { passive: false });
+
+    img.addEventListener("pointermove", function (e) {
+        if (!dragging) return;
+
+        e.preventDefault();
+        moveClone(e);
+    }, { passive: false });
+
+    function finishDrag(e) {
+        if (!dragging) return;
+
+        e.preventDefault();
+
+        dragging = false;
+
+        const bin = getBinAtPoint(e.clientX, e.clientY);
+
+        clearDragOverBins();
+
+        if (clone) {
+            clone.remove();
+            clone = null;
+        }
+
+        img.style.opacity = "";
+
+        if (bin) {
+            dropHandler(makeTouchDropEvent(img), bin);
+        }
+    }
+
+    img.addEventListener("pointerup", finishDrag, { passive: false });
+    img.addEventListener("pointercancel", finishDrag, { passive: false });
+}
 function dropHandler(e, targetDiv) {
     e.preventDefault();
     targetDiv.classList.remove("drag-over");
@@ -289,13 +437,21 @@ function dropHandler(e, targetDiv) {
 
     spawnCoinEffect(rect.left + rect.width / 2, rect.top, true);
     spawnStarEffect(rect.left + rect.width / 2, rect.top);
-    fetch("/accounts/add-trash/", {
-        method: "POST",
-        headers: { "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value },
-        body: new URLSearchParams({ trash_type: type, image: imgSrc, gain: 2 })
-    })
-    .then(res => res.json())
-    .then(data => { coins = data.coin; updateCoinDisplay(); });
+    const scoreUpdateRequest = fetch("/accounts/add-trash/", {
+    method: "POST",
+    headers: { "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value },
+    body: new URLSearchParams({ trash_type: type, image: imgSrc, gain: 2 })
+})
+.then(res => res.json())
+.then(data => {
+    coins = data.coin;
+    updateCoinDisplay();
+})
+.catch(error => {
+    console.error("Không cập nhật được điểm phân loại:", error);
+});
+
+trackScoreUpdate(scoreUpdateRequest);
 }
 
 // ============================================================
@@ -566,6 +722,14 @@ function showHarvestToast(coin) {
 }
 function showVideo() {
     const box = document.getElementById("videoBox");
+    const video = document.getElementById("introVideo");
+
+    if (video && !video.dataset.loaded) {
+        const src = video.dataset.src || "/static/img/videogioithieu.small.mp4";
+        video.src = src;
+        video.dataset.loaded = "1";
+    }
+
     if (box) {
         box.style.display = "block";
     }
@@ -718,3 +882,4 @@ function showPraiseAt(x, y) {
 
     setTimeout(() => el.remove(), 2000);
 }
+

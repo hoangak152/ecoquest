@@ -429,20 +429,38 @@ def _find_locality_values_by_request_ip(request):
 
 def _get_user_area_values(request):
     """
-    Chỉ lấy địa phương theo IP hiện tại của người chơi.
-
-    Không lấy theo:
-    - userprofile.locality
-    - profile.register_ip
-    - id tài khoản
-    - tài khoản quản trị
-
-    Nếu IP không khớp LocalityIPRule nào thì trả rỗng,
-    get_active_trash_config sẽ tự fallback về DEFAULT_TRASH_TYPES.
+    Lấy địa phương theo UserProfile.locality của tài khoản đang đăng nhập.
+    Không dùng LocalityIPRule nữa.
     """
 
-    return _find_locality_values_by_request_ip(request)
+    if not request or not getattr(request, "user", None):
+        return set()
 
+    user = request.user
+
+    if not getattr(user, "is_authenticated", False):
+        return set()
+
+    profile = getattr(user, "userprofile", None) or getattr(user, "profile", None)
+
+    if not profile:
+        return set()
+
+    locality = getattr(profile, "locality", None)
+
+    if not locality:
+        return set()
+
+    approval_status = getattr(locality, "approval_status", "approved")
+    is_active = getattr(locality, "is_active", True)
+
+    if approval_status != "approved":
+        return set()
+
+    if not is_active:
+        return set()
+
+    return _values_from_relation_or_plain(locality)
 
 def _is_enabled(obj):
     for field in [

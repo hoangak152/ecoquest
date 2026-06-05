@@ -1,30 +1,25 @@
 from django import forms
 from .models import Locality, LocalityBin, TrashAsset, BinTemplate, generate_trash_type_code
+from accounts.utils import province_key_from_name
 
 
 class LocalityForm(forms.ModelForm):
-    ip_prefix = forms.CharField(
-        max_length=50,
-        required=True,
-        label="IP / dải IP địa phương",
-        help_text="Ví dụ: 127.0.0.1 hoặc 192.168.1.",
-        widget=forms.TextInput(attrs={
-            "class": "form-control",
-            "placeholder": "Ví dụ: 127.0.0.1 hoặc 192.168.1."
-        })
-    )
-
     class Meta:
         model = Locality
         fields = [
             "name",
+            "province_key",
             "description",
-            "ip_prefix",
         ]
 
         widgets = {
             "name": forms.TextInput(attrs={
                 "class": "form-control",
+                "placeholder": "Ví dụ: Quản trị Đồng Nai",
+            }),
+            "province_key": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "Ví dụ: Đồng Nai, Hà Nội, TP.HCM",
             }),
             "description": forms.Textarea(attrs={
                 "class": "form-control",
@@ -35,8 +30,52 @@ class LocalityForm(forms.ModelForm):
 
         labels = {
             "name": "Tên địa phương",
+            "province_key": "Tỉnh/thành quản lý",
             "description": "Mô tả",
         }
+
+        help_texts = {
+            "province_key": "Nhập tên tỉnh/thành. Hệ thống sẽ tự chuẩn hóa, ví dụ Đồng Nai → dong_nai.",
+        }
+    class Meta:
+        model = Locality
+        fields = [
+            "name",
+            "province_key",
+            "description",
+        ]
+
+        widgets = {
+            "name": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "Ví dụ: Quản trị Đồng Nai",
+            }),
+            "description": forms.Textarea(attrs={
+                "class": "form-control",
+                "rows": 3,
+                "style": "resize: vertical;",
+            }),
+        }
+
+        labels = {
+            "name": "Tên địa phương",
+            "province_key": "Tỉnh/thành quản lý",
+            "description": "Mô tả",
+        }
+        help_texts = {
+            "province_key": "Nhập tên tỉnh/thành. Hệ thống sẽ tự chuẩn hóa, ví dụ Đồng Nai → dong_nai.",
+        }
+
+    def clean_province_key(self):
+        value = self.cleaned_data.get("province_key", "")
+
+        from accounts.utils import province_key_from_name
+        province_key = province_key_from_name(value)
+
+        if not province_key:
+            raise forms.ValidationError("Vui lòng nhập tỉnh/thành quản lý.")
+
+        return province_key
 class BinTemplateForm(forms.ModelForm):
     class Meta:
         model = BinTemplate

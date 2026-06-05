@@ -1,16 +1,27 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
+from django.conf import settings
+from django.core.mail import send_mail
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.hashers import make_password, check_password
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+from datetime import timedelta
 from .forms import RegisterForm
 from django.contrib import messages
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from .models import PlayerData, TrashItem, UserProfile
-from .utils import save_register_ip_once
+from .utils import save_register_ip_once, update_login_ip_and_locality
 import json
+import secrets
+import string
 from django.views.decorators.csrf import csrf_exempt
 from .trash_runtime import get_active_trash_config, type_from_day, normalize_collection_days, day_label
-
+from .leaderboard import record_classification_result
+from trash_config.services import get_locality_for_request
+from django.db.models import F
 
 def register_view(request):
     if request.method == "POST":
@@ -83,6 +94,7 @@ def login_view(request):
 
         if user is not None:
             login(request, user)
+            update_login_ip_and_locality(request, user)
             next_url = request.GET.get("next")
             if next_url:
                 return redirect(next_url)
@@ -92,6 +104,124 @@ def login_view(request):
             messages.error(request, "Email hoặc mật khẩu không đúng")
 
     return render(request, "accounts/login.html")
+
+
+
+def forgot_password_code_view(request):
+    if request.method == "POST":
+        email = request.POST.get("email", "").strip().lower()
+
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+
+        if user:
+            code = "".join(secrets.choice(string.digits) for _ in range(6))
+
+            try:
+                send_mail(
+                    subject="Mã đặt lại mật khẩu Nông Trại Zui Zẻ",
+                    message=(
+                        f"Mã đặt lại mật khẩu của bạn là: {code}\n\n"
+                        "Mã này có hiệu lực trong 10 phút.\n"
+                        "Nếu bạn không yêu cầu đổi mật khẩu, hãy bỏ qua email này."
+                    ),
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[user.email],
+                    fail_silently=False,
+                )
+            except Exception:
+                messages.error(
+                    request,
+                    "Không gửi được email. Vui lòng kiểm tra cấu hình SMTP trong file .env."
+                )
+                return redirect("accounts:forgot_password")
+
+            request.session["reset_email"] = user.email
+            request.session["reset_code_hash"] = make_password(code)
+            request.session["reset_code_expires_at"] = (
+                timezone.now() + timedelta(minutes=10)
+            ).isoformat()
+
+        messages.success(
+            request,
+            "Nếu email tồn tại trong hệ thống, mã đặt lại mật khẩu đã được gửi."
+        )
+        return redirect("accounts:verify_reset_code")
+
+    return render(request, "accounts/forgot_password_code.html")
+
+
+def verify_reset_code_view(request):
+    session_email = request.session.get("reset_email", "")
+
+    if request.method == "POST":
+        email = request.POST.get("email", session_email).strip().lower()
+        code = request.POST.get("code", "").strip()
+        new_password = request.POST.get("new_password", "")
+        confirm_password = request.POST.get("confirm_password", "")
+
+        code_hash = request.session.get("reset_code_hash")
+        expires_at_raw = request.session.get("reset_code_expires_at")
+
+        is_code_valid = False
+
+        if code_hash and expires_at_raw:
+            try:
+                expires_at = timezone.datetime.fromisoformat(expires_at_raw)
+
+                if timezone.is_naive(expires_at):
+                    expires_at = timezone.make_aware(expires_at)
+
+                is_code_valid = (
+                    timezone.now() <= expires_at
+                    and check_password(code, code_hash)
+                    and email == session_email
+                )
+            except ValueError:
+                is_code_valid = False
+
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+
+        if not user or not is_code_valid:
+            messages.error(request, "Mã xác nhận không đúng hoặc đã hết hạn.")
+            return render(
+                request,
+                "accounts/verify_reset_code.html",
+                {"email": email}
+            )
+
+        if new_password != confirm_password:
+            messages.error(request, "Mật khẩu nhập lại không khớp.")
+            return render(
+                request,
+                "accounts/verify_reset_code.html",
+                {"email": email}
+            )
+
+        try:
+            validate_password(new_password, user)
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
+            return render(
+                request,
+                "accounts/verify_reset_code.html",
+                {"email": email}
+            )
+
+        user.set_password(new_password)
+        user.save()
+
+        request.session.pop("reset_email", None)
+        request.session.pop("reset_code_hash", None)
+        request.session.pop("reset_code_expires_at", None)
+
+        messages.success(request, "Đổi mật khẩu thành công. Hãy đăng nhập lại.")
+        return redirect("accounts:login")
+
+    return render(
+        request,
+        "accounts/verify_reset_code.html",
+        {"email": session_email}
+    )
 
 
 def logout_view(request):
@@ -110,37 +240,58 @@ def get_player_data(request):
 @login_required
 def trash_config_api(request):
     return JsonResponse(get_active_trash_config(request))
-
-
 @login_required
 def add_trash(request):
     trash_type = request.POST.get("trash_type")
     image = request.POST.get("image")
-    gain = int(request.POST.get("gain", 0))
+
+    try:
+        gain = int(request.POST.get("gain", 0))
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "gain không hợp lệ"}, status=400)
 
     player, _ = PlayerData.objects.get_or_create(user=request.user)
 
-    player.coin += gain
-    if player.coin < 0:
-        player.coin = 0
-    player.save()
+    trash_type_config = get_active_trash_config(request)
+    active_types = set(trash_type_config["active_types"])
 
-    active_types = set(get_active_trash_config(request)["active_types"])
+    is_correct = bool(
+        trash_type
+        and image
+        and gain > 0
+        and trash_type in active_types
+    )
 
-    if trash_type and image and gain > 0 and trash_type in active_types:
-        trash, created = TrashItem.objects.get_or_create(
+    update_data = {
+        "coin": F("coin") + gain
+    }
+
+    if is_correct:
+        update_data["classified_count"] = F("classified_count") + 1
+
+    PlayerData.objects.filter(pk=player.pk).update(**update_data)
+
+    PlayerData.objects.filter(pk=player.pk, coin__lt=0).update(coin=0)
+
+    player.refresh_from_db(fields=["coin", "classified_count"])
+
+    if is_correct:
+        trash, _ = TrashItem.objects.get_or_create(
             player=player,
             trash_type=trash_type,
             image=image,
+            level=player.current_level,
             defaults={"quantity": 0}
         )
-        trash.quantity += 1
-        trash.save()
+
+        TrashItem.objects.filter(pk=trash.pk).update(
+            quantity=F("quantity") + 1
+        )
 
     return JsonResponse({
-        "coin": player.coin
+        "coin": player.coin,
+        "classified_count": player.classified_count
     })
-
 
 @login_required
 def gioHang(request):

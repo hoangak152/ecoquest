@@ -1,17 +1,16 @@
 import json
 import random
-
+from accounts.models import UserProfile, LeaderboardRound, PlayerData, TrashItem
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
-
+from django.utils import timezone
 from .decorators import local_admin_required
 from .forms import LocalityForm, TrashAssetForm, BinTemplateForm
 from .models import (
     LocalityBin,
-    LocalityIPRule,
     TrashAsset,
     ApprovalStatus,
     BinTemplate,
@@ -89,47 +88,23 @@ def locality_create_or_update(request):
     profile = request.user.userprofile
     locality = profile.locality
 
-    current_ip_prefix = ""
-
-    if locality:
-        first_rule = locality.ip_rules.first()
-        if first_rule:
-            current_ip_prefix = first_rule.ip_prefix
-
     if request.method == "POST":
         form = LocalityForm(request.POST, instance=locality)
 
         if form.is_valid():
             locality = form.save(commit=False)
             locality.created_by = request.user
-
-            # Không cần admin duyệt dữ liệu nữa
             locality.approval_status = ApprovalStatus.APPROVED
             locality.is_active = True
             locality.save()
 
             profile.locality = locality
-            profile.save()
+            profile.save(update_fields=["locality"])
 
-            ip_prefix = form.cleaned_data.get("ip_prefix")
-
-            # Mỗi địa phương tạm dùng 1 IP rule chính cho dễ test
-            LocalityIPRule.objects.filter(locality=locality).delete()
-
-            LocalityIPRule.objects.create(
-                locality=locality,
-                ip_prefix=ip_prefix,
-                note="IP do quản trị địa phương nhập"
-            )
-
-            messages.success(request, "Đã lưu thông tin địa phương và IP.")
+            messages.success(request, "Đã lưu thông tin tỉnh/thành quản lý.")
             return redirect("trash_config:local_dashboard")
     else:
-        initial_data = {
-            "ip_prefix": current_ip_prefix
-        }
-
-        form = LocalityForm(instance=locality, initial=initial_data)
+        form = LocalityForm(instance=locality)
 
     return render(request, "trash_config/locality_form.html", {
         "form": form,
@@ -143,7 +118,7 @@ def bin_template_create(request):
     if not locality:
         messages.error(request, "Bạn cần tạo địa phương trước.")
         return redirect("trash_config:locality_form")
-
+        from accounts.models import UserProfile
     if request.method == "POST":
         form = BinTemplateForm(request.POST, request.FILES)
 
@@ -501,21 +476,41 @@ def game_config_api(request):
     if not locality:
         return JsonResponse({
             "use_custom_config": False,
-            "reason": "IP không thuộc địa phương nào đã cấu hình.",
+            "reason": "Tài khoản chưa được gán địa phương theo thành phố đăng nhập.",
             "user_ip": user_ip,
             "locality": "",
             "level": level,
             "bins": [],
             "trash": [],
         })
-
-    active_bins = LocalityBin.objects.filter(
+    admin_profile = UserProfile.objects.select_related("user", "locality").filter(
+        is_local_admin=True,
+        admin_approved=True,
         locality=locality,
-        approval_status=ApprovalStatus.APPROVED,
-        is_active=True,
+    ).first()
+
+    if not admin_profile:
+        return JsonResponse({
+            "use_custom_config": False,
+            "reason": "Không có tài khoản quản trị địa phương trùng locality.",
+            "user_ip": user_ip,
+            "locality": locality.name,
+            "level": level,
+            "bins": [],
+            "trash": [],
+            "collection_options": [],
+        })
+    active_bins = list(
+        LocalityBin.objects
+        .select_related("template")
+        .filter(
+            locality=locality,
+            approval_status=ApprovalStatus.APPROVED,
+            is_active=True,
+        )
     )
 
-    active_types = list(active_bins.values_list("trash_type", flat=True))
+    active_types = [bin_item.trash_type for bin_item in active_bins]
 
     if not active_types:
         return JsonResponse({
@@ -530,9 +525,18 @@ def game_config_api(request):
 
     trash_queryset = TrashAsset.objects.filter(
         locality=locality,
+        level=level,
         trash_type__in=active_types,
         approval_status=ApprovalStatus.APPROVED,
         is_active=True,
+    ).only(
+        "id",
+        "trash_type",
+        "name_vi",
+        "name_en",
+        "image",
+        "audio_vi",
+        "audio_en",
     )
 
     trash_list = list(trash_queryset)
@@ -617,7 +621,7 @@ def game_config_api(request):
 
     return JsonResponse({
         "use_custom_config": True,
-        "reason": "Đã lấy cấu hình game theo IP địa phương.",
+        "reason": "Đã lấy cấu hình game theo địa phương của tài khoản.",
         "user_ip": user_ip,
         "locality": locality.name,
         "level": level,
@@ -625,3 +629,49 @@ def game_config_api(request):
         "trash": trash_data,
         "collection_options": collection_options,
     })
+@local_admin_required
+@require_POST
+def reset_leaderboard(request):
+    profile = request.user.userprofile
+    locality = profile.locality
+
+    if not locality:
+        messages.error(request, "Bạn cần tạo địa phương trước khi reset BXH.")
+        return redirect("trash_config:local_dashboard")
+
+    title = request.POST.get("title", "").strip()
+
+    if not title:
+        title = f"BXH {locality.name}"
+
+    LeaderboardRound.objects.filter(
+        locality=locality,
+        is_active=True
+    ).update(
+        is_active=False,
+        reset_at=timezone.now()
+    )
+
+    LeaderboardRound.objects.create(
+        locality=locality,
+        title=title,
+        created_by=request.user,
+        is_active=True
+    )
+
+    if request.POST.get("reset_player_data") == "1":
+        user_ids = UserProfile.objects.filter(
+            locality=locality
+        ).values_list("user_id", flat=True)
+
+        players = PlayerData.objects.filter(user_id__in=user_ids)
+
+        TrashItem.objects.filter(player__in=players).delete()
+
+        players.update(
+            coin=0,
+            current_level=0
+        )
+
+    messages.success(request, "Đã reset BXH cho vòng chơi mới.")
+    return redirect("trash_config:local_dashboard")

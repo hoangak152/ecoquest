@@ -1,31 +1,45 @@
-{% extends 'base.html' %}
+{% extends 'baseheading.html' %}
 {% load static %}
-{% block body_block %}
 
+{% block extra_css %}
 <link rel="stylesheet" href="{% static 'style.css' %}">
-</head>
-<body>
-<div class="overlay"></div>
-
-<div class="content text-center">
-    <h1 class="mb-4"> Chào mừng đến với Nông Trại Xanh </h1>
-    <a href="{% url 'accounts:login' %}" class="btn btn-farm">Đăng nhập vào game</a>
-     <a href="{% url 'guest' %}" class="btn btn-farm">Đăng nhập tư cách khách</a>
-    <br><br>
-    <a href="javascript:void(0)" onclick="showVideo()" class="btn btn-farm">
-    video giới thiệu
-</a>
-    <div id="videoBox" style="display:none; margin-top:20px;">
-   <video id="introVideo" controls preload="none">
-      <source src="{% static 'img/videogioithieu.mp4' %}" type="video/mp4">
-  </video>
-</div>
-</div>
-</div>
-</div>
-<link rel="stylesheet" href="{% static 'index_css/style.css' %}">
-  <script src="{% static 'main.js' %}"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
 {% endblock %}
+
+{% block body_block %}
+<script>
+document.body.classList.add("index-page-body");
+</script>
+
+<div class="index-page">
+    <div class="overlay"></div>
+
+    <div class="content text-center index-content">
+        <h1 class="mb-4">Chào mừng đến với Nông Trại Xanh</h1>
+
+        <div class="index-main-buttons">
+            <a href="{% url 'accounts:login' %}" class="btn btn-farm">
+                Đăng nhập vào game
+            </a>
+
+            <a href="{% url 'guest' %}" class="btn btn-farm">
+                Đăng nhập tư cách khách
+            </a>
+        </div>
+
+        <div class="index-video-button">
+            <button type="button" onclick="showVideo()" class="btn btn-farm">
+                video giới thiệu
+            </button>
+        </div>
+
+        <div id="videoBox" class="index-video-box">
+    <video id="introVideo" controls preload="none" data-src="{% static 'img/videogioithieu.small.mp4' %}"></video>
+</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'main.js' %}"></script>
+{% endblock %}
+

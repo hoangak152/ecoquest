@@ -251,20 +251,31 @@ document.addEventListener("DOMContentLoaded", function () {
 
       slot.onclick = function () {
         fetch("/buy-item/", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": getCookie("csrftoken")
-          },
-          body: JSON.stringify({
-            img: item.img,
-            price: item.price,
-            name: getItemName(item),
-            type: type
-          })
-        })
-          .then(res => res.json())
-          .then(data => {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "X-CSRFToken": getCookie("csrftoken")
+  },
+  body: JSON.stringify({
+    img: item.img,
+    price: item.price,
+    name: getItemName(item),
+    type: type
+  })
+})
+  .then(async res => {
+    const text = await res.text();
+
+    console.log("BUY ITEM STATUS:", res.status);
+    console.log("BUY ITEM RESPONSE:", text);
+
+    if (!res.ok) {
+      throw new Error(text);
+    }
+
+    return JSON.parse(text);
+  })
+  .then(data => {
             if (data.success) {
               if (coinCounter) {
                 coinCounter.innerHTML = data.coin + " 💰";
@@ -286,91 +297,156 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  function loadInventory() {
-    fetch("/inventory/")
-      .then(res => res.json())
-      .then(data => {
-        if (!productInventory || !petInventory) return;
 
-        productInventory.innerHTML = "";
-        petInventory.innerHTML = "";
+function loadInventory() {
+  fetch("/inventory/")
+    .then(res => res.json())
+    .then(data => {
+      if (!productInventory || !petInventory) return;
 
-        data.items.forEach(item => {
-          const slot = document.createElement("div");
-          slot.className = "inventory-slot";
+      productInventory.innerHTML = "";
+      petInventory.innerHTML = "";
 
-          slot.innerHTML = `
-            <img src="${item.img}" data-id="${item.id}">
-            <div class="count">${item.count}</div>
-          `;
+      const mergedItems = {};
 
-          if (item.type === "product") {
-            productInventory.appendChild(slot);
-          } else {
-            petInventory.appendChild(slot);
-          }
-        });
-      })
-      .catch(() => {
-        showNotifyKey("load_error", "error");
+      data.items.forEach(item => {
+        const count = Number(item.count);
+
+        // Bỏ luôn item lỗi, rỗng, hoặc có số lượng <= 0
+        if (!Number.isFinite(count) || count <= 0) return;
+
+        const key = item.type + "|" + item.img;
+
+        if (!mergedItems[key]) {
+          mergedItems[key] = {
+            ...item,
+            count: 0,
+            ids: []
+          };
+        }
+
+        mergedItems[key].count += count;
+        mergedItems[key].ids.push(item.id);
       });
-  }
 
-  function usePet(petId, imgSrc, countDiv) {
-    fetch("/use-pet/", {
-      method: "POST",
-      headers: {
-        "X-CSRFToken": getCookie("csrftoken"),
-        "Content-Type": "application/x-www-form-urlencoded"
-      },
-      body: new URLSearchParams({
-        pet_id: petId
-      })
+      Object.values(mergedItems).forEach(item => {
+        if (item.count <= 0) return;
+
+        const slot = document.createElement("div");
+        slot.className = "inventory-slot";
+
+        slot.innerHTML = `
+          <img
+            src="${item.img}"
+            data-id="${item.ids[0]}"
+            data-ids="${item.ids.join(",")}"
+          >
+          <div class="count">${item.count}</div>
+        `;
+
+        if (item.type === "product") {
+          productInventory.appendChild(slot);
+        } else {
+          petInventory.appendChild(slot);
+        }
+      });
+
+      removeZeroPetSlots();
     })
-      .then(res => res.json())
-      .then(data => {
-        if (!data.success) {
-          showNotifyKey("buy_more", "error");
-          return;
-        }
+    .catch(() => {
+      showNotifyKey("load_error", "error");
+    });
+}
+function removeZeroPetSlots() {
+  if (!petInventory) return;
 
-        countDiv.textContent = data.remaining;
+  const slots = petInventory.querySelectorAll(".inventory-slot");
 
-        const expireTime = Date.now() + 60 * 1000;
+  slots.forEach(slot => {
+    const countDiv = slot.querySelector(".count");
+    const count = Number(countDiv?.textContent || 0);
 
-        localStorage.setItem(`activePet_${USER_ID}`, JSON.stringify({
-          src: imgSrc,
-          expire: expireTime
-        }));
-
-        showNotifyKey("used_pet", "success");
-
-        if (typeof loadActivePet === "function") {
-          loadActivePet();
-        }
-      })
-      .catch(() => {
-        showNotifyKey("server_error", "error");
-      });
-  }
-
-  if (petInventory) {
-    petInventory.addEventListener("click", function (e) {
-      if (e.target.tagName !== "IMG") return;
-
-      const img = e.target;
-      const petId = img.dataset.id;
-      const imgSrc = img.src;
-      const countDiv = img.parentElement.querySelector(".count");
-
-      if (!countDiv || parseInt(countDiv.textContent) <= 0) {
+    if (!Number.isFinite(count) || count <= 0) {
+      slot.remove();
+    }
+  });
+}
+function usePet(petId, imgSrc, countDiv, img) {
+  fetch("/use-pet/", {
+    method: "POST",
+    headers: {
+      "X-CSRFToken": getCookie("csrftoken"),
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: new URLSearchParams({
+      pet_id: petId
+    })
+  })
+    .then(res => res.json())
+    .then(data => {
+      if (!data.success) {
         showNotifyKey("buy_more", "error");
+        loadInventory();
         return;
       }
 
-      usePet(petId, imgSrc, countDiv);
+      const remaining = Number(data.remaining);
+      const slot = img.closest(".inventory-slot") || img.parentElement;
+
+      if (!Number.isFinite(remaining) || remaining <= 0) {
+        if (slot) {
+          slot.remove();
+        }
+      } else {
+        countDiv.textContent = remaining;
+      }
+
+      removeZeroPetSlots();
+
+      const expireTime = Date.now() + 60 * 1000;
+
+      localStorage.setItem(`activePet_${USER_ID}`, JSON.stringify({
+        src: imgSrc,
+        expire: expireTime
+      }));
+
+      showNotifyKey("used_pet", "success");
+
+      if (typeof loadActivePet === "function") {
+        loadActivePet();
+      }
+
+      loadInventory();
+    })
+    .catch(() => {
+      showNotifyKey("server_error", "error");
+      loadInventory();
     });
-  }
+}
+if (petInventory) {
+  petInventory.addEventListener("click", function (e) {
+    if (e.target.tagName !== "IMG") return;
+
+    const img = e.target;
+    const petId = img.dataset.id;
+    const imgSrc = img.src;
+    const countDiv = img.closest(".inventory-slot")?.querySelector(".count") || img.parentElement?.querySelector(".count");
+    const currentCount = Number(String(countDiv?.textContent || "0").trim());
+
+    if (!countDiv || !Number.isFinite(currentCount) || currentCount <= 0) {
+      const slot = img.closest(".inventory-slot") || img.parentElement;
+
+      if (slot) {
+        slot.remove();
+      }
+
+      showNotifyKey("buy_more", "error");
+      return;
+    }
+
+    usePet(petId, imgSrc, countDiv, img);
+  });
+}
 
   function renderStoreAgain() {
     renderSlots("productSlots", currentProducts, "product");
@@ -379,28 +455,40 @@ document.addEventListener("DOMContentLoaded", function () {
 
   window.renderStoreAgain = renderStoreAgain;
 
-  window.addEventListener("appLanguageChanged", function () {
-    renderStoreAgain();
-  });
-
-  window.addEventListener("storage", function () {
-    renderStoreAgain();
-  });
 
   let lastLanguage = getStoreLanguage();
 
-  setInterval(function () {
-    const currentLanguage = getStoreLanguage();
+window.addEventListener("appLanguageChanged", function () {
+  lastLanguage = getStoreLanguage();
+  renderStoreAgain();
+});
 
-    if (currentLanguage !== lastLanguage) {
-      lastLanguage = currentLanguage;
-      renderStoreAgain();
-    }
-  }, 500);
+window.addEventListener("storage", function (event) {
+  if (event.key === "appLanguage") {
+    lastLanguage = getStoreLanguage();
+    renderStoreAgain();
+  }
+});
 
   currentProducts = getRandomItems(products, 4);
   currentPets = getRandomItems(pets, 4);
 
   renderStoreAgain();
-  loadInventory();
+loadInventory();
+
+setTimeout(removeZeroPetSlots, 300);
+setTimeout(removeZeroPetSlots, 800);
+
+if (petInventory) {
+  const petObserver = new MutationObserver(function () {
+    removeZeroPetSlots();
+  });
+
+  petObserver.observe(petInventory, {
+    childList: true,
+    subtree: true,
+    characterData: true
+  });
+}
 });
+

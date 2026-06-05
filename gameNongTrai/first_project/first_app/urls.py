@@ -46,5 +46,7 @@ urlpatterns = [
     path("harvest/", views.harvest, name="harvest"),
     path("collect-trash/", collect_trash, name="collect_trash"),
     path("complete-level/", views.complete_level, name="complete_level"),
+    path("bang-xep-hang/", views.leaderboard, name="leaderboard"),
     path('api/random-trash/', views.get_random_trash),
+    path("leaderboard-data/", views.leaderboard_data, name="leaderboard_data"),
 ]

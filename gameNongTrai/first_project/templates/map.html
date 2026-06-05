@@ -14,7 +14,7 @@
 </form>
 
 <div id="mapScreen">
-    <img id="mapImage" src="{% static 'img/map.png' %}" alt="Map Level">
+    <img id="mapImage" src="{% static 'img/map.webp' %}" alt="Map Level">
 
     <button class="map-level-btn lv1" onclick="startLevelFromMap(0)">
         Level 1<br><span>Play now</span>
@@ -35,6 +35,7 @@
 
 <div id="levelIntroScreen" style="display:none;">
     <img id="levelIntroImage" src="" alt="Giới thiệu level">
+    <audio id="levelIntroAudio" preload="auto"></audio>
 
     <button id="cleanTrashBtn" onclick="enterSelectedLevel()">
         Giúp đỡ nào !
@@ -42,23 +43,51 @@
 </div>
 
 <script>
-const MAP_IMAGE_VI = "{% static 'img/map.png' %}";
-const MAP_IMAGE_EN = "{% static 'img/mapeng.png' %}";
+const MAP_IMAGE_VI = "{% static 'img/map.webp' %}";
+const MAP_IMAGE_EN = "{% static 'img/mapeng.webp' %}";
 
-const LEVEL_INTRO_IMAGES_VI = [
-    "{% static 'img/level_intro/map_lv1.jpg' %}",
-    "{% static 'img/level_intro/map_lv2.jpg' %}",
-    "{% static 'img/level_intro/map_lv3.jpg' %}",
-    "{% static 'img/level_intro/map_lv4.jpg' %}"
+const LEVEL_INTRO_MEDIA = [
+    {
+        vi: {
+            image: "{% static 'img/level_intro/map_lv1.jpg' %}",
+            audio: "{% static 'music/level_intro/lv1_vi.mp3' %}"
+        },
+        en: {
+            image: "{% static 'img/level_intro/map_lv1eng.webp' %}",
+            audio: "{% static 'music/level_intro/lv1_en.mp3' %}"
+        }
+    },
+    {
+        vi: {
+            image: "{% static 'img/level_intro/map_lv2.jpg' %}",
+            audio: "{% static 'music/level_intro/lv2_vi.mp3' %}"
+        },
+        en: {
+            image: "{% static 'img/level_intro/map_lv2eng.webp' %}",
+            audio: "{% static 'music/level_intro/lv2_en.mp3' %}"
+        }
+    },
+    {
+        vi: {
+            image: "{% static 'img/level_intro/map_lv3.jpg' %}",
+            audio: "{% static 'music/level_intro/lv3_vi.mp3' %}"
+        },
+        en: {
+            image: "{% static 'img/level_intro/map_lv3eng.webp' %}",
+            audio: "{% static 'music/level_intro/lv3_en.mp3' %}"
+        }
+    },
+    {
+        vi: {
+            image: "{% static 'img/level_intro/map_lv4.jpg' %}",
+            audio: "{% static 'music/level_intro/lv4_vi.mp3' %}"
+        },
+        en: {
+            image: "{% static 'img/level_intro/map_lv4eng.webp' %}",
+            audio: "{% static 'music/level_intro/lv4_en.mp3' %}"
+        }
+    }
 ];
-
-const LEVEL_INTRO_IMAGES_EN = [
-    "{% static 'img/level_intro/map_lv1eng.png' %}",
-    "{% static 'img/level_intro/map_lv2eng.png' %}",
-    "{% static 'img/level_intro/map_lv3eng.png' %}",
-    "{% static 'img/level_intro/map_lv4eng.png' %}"
-];
-
 let selectedLevel = 0;
 
 function getCurrentLanguage() {
@@ -85,14 +114,19 @@ function getCurrentLanguage() {
     return "vi";
 }
 
-function getLevelIntroImage(level) {
+function getLevelIntroMedia(level) {
+    const media = LEVEL_INTRO_MEDIA[level] || LEVEL_INTRO_MEDIA[0];
     const currentLanguage = getCurrentLanguage();
 
-    if (currentLanguage === "en") {
-        return LEVEL_INTRO_IMAGES_EN[level];
-    }
+    return media[currentLanguage] || media.vi || media.en;
+}
 
-    return LEVEL_INTRO_IMAGES_VI[level];
+function getLevelIntroImage(level) {
+    return getLevelIntroMedia(level).image;
+}
+
+function getLevelIntroAudio(level) {
+    return getLevelIntroMedia(level).audio;
 }
 
 function updateMapImage() {
@@ -111,9 +145,62 @@ function updateMapImage() {
 function updateLevelIntroImage() {
     const levelIntroImage = document.getElementById("levelIntroImage");
 
-    if (levelIntroImage) {
-        levelIntroImage.src = getLevelIntroImage(selectedLevel);
+    if (!levelIntroImage) return;
+
+    const nextImage = getLevelIntroImage(selectedLevel);
+
+    if (levelIntroImage.dataset.currentSrc !== nextImage) {
+        levelIntroImage.dataset.currentSrc = nextImage;
+        levelIntroImage.src = nextImage;
     }
+}
+
+let currentLevelIntroAudioKey = "";
+
+function stopLevelIntroAudio() {
+    const levelIntroAudio = document.getElementById("levelIntroAudio");
+
+    if (!levelIntroAudio) return;
+
+    levelIntroAudio.pause();
+    levelIntroAudio.currentTime = 0;
+}
+
+function playLevelIntroAudio(options = {}) {
+    const levelIntroAudio = document.getElementById("levelIntroAudio");
+    const audioUrl = getLevelIntroAudio(selectedLevel);
+
+    if (!levelIntroAudio || !audioUrl) return;
+
+    const audioKey = `${selectedLevel}:${getCurrentLanguage()}:${audioUrl}`;
+
+    if (!options.force && currentLevelIntroAudioKey === audioKey) {
+        return;
+    }
+
+    currentLevelIntroAudioKey = audioKey;
+    stopLevelIntroAudio();
+
+    levelIntroAudio.src = audioUrl;
+    levelIntroAudio.load();
+
+    levelIntroAudio.play().catch(function () {
+        // Trình duyệt có thể chặn autoplay nếu không có thao tác click.
+        // Ở đây người chơi bấm level trước nên thường sẽ phát được.
+    });
+}
+
+function showLevelIntroScreen() {
+    const levelIntroScreen = document.getElementById("levelIntroScreen");
+
+    updateLevelIntroImage();
+    updateMapTexts();
+
+    if (levelIntroScreen) {
+        levelIntroScreen.style.display = "flex";
+    }
+
+    playLevelIntroAudio({ force: true });
 }
 
 function updateMapTexts() {
@@ -138,18 +225,17 @@ function updateMapLanguage() {
 
     if (levelIntroScreen && levelIntroScreen.style.display !== "none") {
         updateLevelIntroImage();
+        playLevelIntroAudio();
     }
 }
 
 function startLevelFromMap(lv) {
     selectedLevel = lv;
+    currentLevelIntroAudioKey = "";
 
     document.getElementById("mapScreen").style.display = "none";
 
-    updateLevelIntroImage();
-    updateMapTexts();
-
-    document.getElementById("levelIntroScreen").style.display = "flex";
+    showLevelIntroScreen();
 }
 
 window.addEventListener("appLanguageChanged", function () {
@@ -163,13 +249,20 @@ window.addEventListener("storage", function () {
 document.addEventListener("DOMContentLoaded", function () {
     updateMapLanguage();
 });
-
-setInterval(function () {
+window.addEventListener("appLanguageChanged", function () {
     updateMapLanguage();
-}, 500);
+});
+
+window.addEventListener("storage", function (event) {
+    if (event.key === "appLanguage") {
+        updateMapLanguage();
+    }
+});
 
 function enterSelectedLevel() {
+    stopLevelIntroAudio();
     fetch("/accounts/set-level/", {
+
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -197,3 +290,4 @@ function goLevel(lv) {
 }
 </script>
 {% endblock %}
+

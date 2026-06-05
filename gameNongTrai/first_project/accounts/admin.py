@@ -1,23 +1,12 @@
 from django.contrib import admin
 
-from .models import UserProfile, PlayerData, TrashItem, Inventory, Trash
-from .utils import normalize_ip
-from trash_config.models import LocalityIPRule, ApprovalStatus
-
-
+from .models import ( UserProfile, PlayerData, TrashItem, Inventory, Trash,LeaderboardRound,
+    LeaderboardEntry,)
+from trash_config.models import ApprovalStatus
 admin.site.site_header = "QUẢN TRỊ HỆ THỐNG NÔNG TRẠI"
 admin.site.site_title = "Admin NongTrai"
 admin.site.index_title = "Bảng điều khiển"
-
-
-def sync_locality_ip_rule(profile):
-    """
-    Khi tài khoản được duyệt làm quản trị địa phương:
-    - Duyệt locality nếu chưa duyệt
-    - Bật locality nếu chưa active
-    - Tạo IP rule: register_ip -> locality
-    """
-
+def activate_admin_locality(profile):
     locality = getattr(profile, "locality", None)
 
     if not locality:
@@ -35,26 +24,6 @@ def sync_locality_ip_rule(profile):
 
     if changed_fields:
         locality.save(update_fields=changed_fields)
-
-    ip_prefix = normalize_ip(getattr(profile, "register_ip", ""))
-
-    if not ip_prefix:
-        return
-
-    LocalityIPRule.objects.get_or_create(
-        locality=locality,
-        ip_prefix=ip_prefix,
-        defaults={
-            "note": "Tự động tạo khi duyệt quản trị địa phương",
-        },
-    )
-
-    UserProfile.objects.filter(
-        register_ip=ip_prefix,
-        locality__isnull=True,
-    ).update(locality=locality)
-
-
 @admin.action(description="Duyệt tài khoản quản trị địa phương")
 def approve_local_admin(modeladmin, request, queryset):
     for profile in queryset.select_related("user", "locality"):
@@ -67,7 +36,7 @@ def approve_local_admin(modeladmin, request, queryset):
 
         profile.save(update_fields=["is_local_admin", "admin_approved"])
 
-        sync_locality_ip_rule(profile)
+        activate_admin_locality(profile)
 
 
 @admin.action(description="Hủy quyền quản trị địa phương")
@@ -90,6 +59,8 @@ class UserProfileAdmin(admin.ModelAdmin):
         "is_local_admin",
         "admin_approved",
         "register_ip",
+        "detected_province",
+        "detected_province_key",
         "locality",
     )
 
@@ -98,12 +69,17 @@ class UserProfileAdmin(admin.ModelAdmin):
         "is_local_admin",
         "admin_approved",
         "locality",
+        "detected_province_key",
     )
 
     search_fields = (
         "user__username",
         "user__email",
         "register_ip",
+        "detected_province",
+        "detected_province_key",
+        "locality__name",
+        "locality__province_key",
     )
 
     actions = [
@@ -115,9 +91,53 @@ class UserProfileAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
         if obj.is_local_admin and obj.admin_approved:
-            sync_locality_ip_rule(obj)
+            activate_admin_locality(obj)
+
+@admin.register(LeaderboardRound)
+class LeaderboardRoundAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "locality",
+        "is_active",
+        "created_by",
+        "created_at",
+        "reset_at",
+    )
+
+    list_filter = (
+        "is_active",
+        "locality",
+    )
+
+    search_fields = (
+        "title",
+        "locality__name",
+        "created_by__username",
+    )
 
 
+@admin.register(LeaderboardEntry)
+class LeaderboardEntryAdmin(admin.ModelAdmin):
+    list_display = (
+        "display_name",
+        "user",
+        "round",
+        "score",
+        "correct_count",
+        "wrong_count",
+        "last_played",
+    )
+
+    list_filter = (
+        "round",
+        "round__locality",
+    )
+
+    search_fields = (
+        "display_name",
+        "user__username",
+        "user__email",
+    )
 admin.site.register(PlayerData)
 admin.site.register(TrashItem)
 admin.site.register(Inventory)

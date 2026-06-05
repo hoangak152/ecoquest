@@ -1,0 +1,133 @@
+{% extends 'baseheading.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'login/style.css' %}">
+
+<style>
+    .reset-password-page {
+        min-height: calc(100vh - 90px);
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 50px 20px;
+        box-sizing: border-box;
+    }
+
+    .reset-password-page .login-card {
+        width: 100%;
+        max-width: 480px;
+        margin: 0 auto;
+    }
+
+    .reset-password-page .login-header {
+        text-align: center;
+    }
+
+    .reset-password-page .error-message {
+        margin-bottom: 20px;
+        text-align: left;
+        line-height: 1.5;
+    }
+
+    .reset-password-page .login-form {
+        width: 100%;
+    }
+
+    @media (max-width: 576px) {
+        .reset-password-page {
+            align-items: flex-start;
+            padding-top: 30px;
+        }
+
+        .reset-password-page .login-card {
+            max-width: 100%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block body_block %}
+<div class="reset-password-page">
+    <div class="login-card">
+        <div class="login-header">
+            <h2>Nhập mã xác nhận</h2>
+            <p>Nhập mã 6 số trong email và mật khẩu mới.</p>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="error-message show">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form class="login-form" method="post">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <div class="input-group neu-input">
+                    <input
+                        type="email"
+                        name="email"
+                        required
+                        value="{{ email }}"
+                        autocomplete="email"
+                        placeholder=" "
+                    >
+                    <label>Email address</label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="input-group neu-input">
+                    <input
+                        type="text"
+                        name="code"
+                        required
+                        maxlength="6"
+                        inputmode="numeric"
+                        placeholder=" "
+                    >
+                    <label>Mã xác nhận</label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="input-group neu-input">
+                    <input
+                        type="password"
+                        name="new_password"
+                        required
+                        autocomplete="new-password"
+                        placeholder=" "
+                    >
+                    <label>Mật khẩu mới</label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="input-group neu-input">
+                    <input
+                        type="password"
+                        name="confirm_password"
+                        required
+                        autocomplete="new-password"
+                        placeholder=" "
+                    >
+                    <label>Nhập lại mật khẩu mới</label>
+                </div>
+            </div>
+
+            <button type="submit" class="neu-button login-btn">
+                Đổi mật khẩu
+            </button>
+        </form>
+    </div>
+</div>
+
+<script src="{% static 'login/form-utils.js' %}"></script>
+<script src="{% static 'login/script.js' %}"></script>
+{% endblock %}

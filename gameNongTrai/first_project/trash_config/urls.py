@@ -11,4 +11,5 @@ urlpatterns = [
     path("api/game-config/", views.game_config_api, name="game_config_api"),
     path("quan-tri/cau-hinh-game/",views.local_game_config,name="local_game_config"),
     path("quan-tri/luu-cau-hinh-game/",views.save_local_game_config,name="save_local_game_config"),
+    path("quan-tri/bxh/reset/", views.reset_leaderboard, name="reset_leaderboard"),
 ]

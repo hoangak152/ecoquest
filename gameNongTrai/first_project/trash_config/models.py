@@ -106,6 +106,14 @@ def get_day_label(day):
 
 class Locality(models.Model):
     name = models.CharField(max_length=100, unique=True)
+
+    province_key = models.CharField(
+        max_length=100,
+        blank=True,
+        db_index=True,
+        help_text="Mã tỉnh/thành dùng để match IP. Ví dụ: ho_chi_minh, ha_noi, dong_nai."
+    )
+
     description = models.TextField(blank=True)
 
     created_by = models.ForeignKey(
